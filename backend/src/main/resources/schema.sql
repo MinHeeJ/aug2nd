@@ -219,3 +219,51 @@ CREATE INDEX IF NOT EXISTS idx_user_role_user ON user_role_assignments(user_id, 
 CREATE INDEX IF NOT EXISTS idx_menu_permissions_target ON menu_permissions(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_menus_parent ON menus(parent_menu_id, display_order);
 CREATE INDEX IF NOT EXISTS idx_detail_codes_group ON detail_codes(group_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS common_configuration (
+  config_key varchar(80) PRIMARY KEY,
+  config_name varchar(120) NOT NULL,
+  config_value varchar(255) NOT NULL,
+  value_unit varchar(40),
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE common_configuration IS '공통 환경설정 현재값. 세션 유휴시간, 페이지당 조회건수, 기본 검색기간, 대량조회 기준건수, 장시간작업 안내 기준을 저장하고 재조회한다.';
+COMMENT ON COLUMN common_configuration.config_key IS '원문 환경설정 항목명 기반 식별자';
+COMMENT ON COLUMN common_configuration.config_value IS '공통 환경설정 현재값. CommonService.updateCommonConfiguration 저장 시 대상 config_key 행만 갱신';
+COMMENT ON COLUMN common_configuration.value_unit IS '공통 환경설정 단위 표시. 초기 seed 값 기준으로 표시하며 값 저장 시 애플리케이션에서 임의 변경하지 않음';
+CREATE INDEX IF NOT EXISTS idx_common_configuration_name ON common_configuration(config_name);
+
+INSERT INTO common_configuration (config_key, config_name, config_value, value_unit)
+SELECT '세션 유휴시간', '세션 유휴시간', '30', '분'
+WHERE NOT EXISTS (SELECT 1 FROM common_configuration WHERE config_key = '세션 유휴시간');
+INSERT INTO common_configuration (config_key, config_name, config_value, value_unit)
+SELECT '페이지당 조회건수', '페이지당 조회건수', '20', '건'
+WHERE NOT EXISTS (SELECT 1 FROM common_configuration WHERE config_key = '페이지당 조회건수');
+INSERT INTO common_configuration (config_key, config_name, config_value, value_unit)
+SELECT '기본 검색기간', '기본 검색기간', '30', '일'
+WHERE NOT EXISTS (SELECT 1 FROM common_configuration WHERE config_key = '기본 검색기간');
+INSERT INTO common_configuration (config_key, config_name, config_value, value_unit)
+SELECT '대량조회 기준건수', '대량조회 기준건수', '1000', '건'
+WHERE NOT EXISTS (SELECT 1 FROM common_configuration WHERE config_key = '대량조회 기준건수');
+INSERT INTO common_configuration (config_key, config_name, config_value, value_unit)
+SELECT '장시간작업 안내 기준', '장시간작업 안내 기준', '60', '초'
+WHERE NOT EXISTS (SELECT 1 FROM common_configuration WHERE config_key = '장시간작업 안내 기준');
+
+UPDATE menus SET parent_menu_id='SYS', menu_name='시스템 설정', screen_id=NULL, url=NULL, display_order=5, use_yn='Y', updated_at=CURRENT_TIMESTAMP WHERE menu_id='SYS_SETTINGS';
+INSERT INTO menus (menu_id, parent_menu_id, menu_name, menu_type, screen_id, url, icon, business_category, description, display_order, use_yn)
+SELECT 'SYS_SETTINGS','SYS','시스템 설정','GROUP',NULL,NULL,'settings','SYSTEM','시스템 공통 환경설정 관리',5,'Y'
+WHERE NOT EXISTS (SELECT 1 FROM menus WHERE menu_id='SYS_SETTINGS');
+UPDATE menus SET parent_menu_id='SYS_SETTINGS', menu_name='공통 환경설정', screen_id='SCR-COMMON-CONFIGURATION-MANAGEMENT', url='/admin/common-configurations', display_order=1, use_yn='Y', updated_at=CURRENT_TIMESTAMP WHERE menu_id='MENU_COMMON_CONFIGS';
+INSERT INTO menus (menu_id, parent_menu_id, menu_name, menu_type, screen_id, url, icon, business_category, description, display_order, use_yn)
+SELECT 'MENU_COMMON_CONFIGS','SYS_SETTINGS','공통 환경설정','SCREEN','SCR-COMMON-CONFIGURATION-MANAGEMENT','/admin/common-configurations','sliders','SYSTEM','공통 환경설정 목록 및 상세 모달 수정',1,'Y'
+WHERE NOT EXISTS (SELECT 1 FROM menus WHERE menu_id='MENU_COMMON_CONFIGS');
+
+UPDATE menu_permissions SET access_allowed='Y', use_yn='Y', updated_at=CURRENT_TIMESTAMP WHERE target_type='ROLE' AND target_id='R09' AND menu_id='SYS_SETTINGS';
+INSERT INTO menu_permissions (target_type, target_id, menu_id, access_allowed, use_yn)
+SELECT 'ROLE','R09','SYS_SETTINGS','Y','Y'
+WHERE NOT EXISTS (SELECT 1 FROM menu_permissions WHERE target_type='ROLE' AND target_id='R09' AND menu_id='SYS_SETTINGS');
+UPDATE menu_permissions SET access_allowed='Y', use_yn='Y', updated_at=CURRENT_TIMESTAMP WHERE target_type='ROLE' AND target_id='R09' AND menu_id='MENU_COMMON_CONFIGS';
+INSERT INTO menu_permissions (target_type, target_id, menu_id, access_allowed, use_yn)
+SELECT 'ROLE','R09','MENU_COMMON_CONFIGS','Y','Y'
+WHERE NOT EXISTS (SELECT 1 FROM menu_permissions WHERE target_type='ROLE' AND target_id='R09' AND menu_id='MENU_COMMON_CONFIGS');

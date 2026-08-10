@@ -145,4 +145,39 @@
   <insert id="createDetailCode" databaseId="h2">INSERT INTO detail_codes (group_id, code_value, code_name, parent_code_value, sort_order, additional_attributes, use_yn, valid_from, valid_to) VALUES (#{groupId}, #{codeValue}, #{codeName}, #{parentCodeValue}, #{sortOrder}, CAST(#{additionalAttributes} AS JSON), #{useYn}, CAST(#{validFrom} AS date), CAST(#{validTo} AS date))</insert>
   <update id="updateDetailCode">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=CAST(#{additionalAttributes} AS jsonb), use_yn=#{useYn}, valid_from=#{validFrom}::date, valid_to=#{validTo}::date, updated_at=now() WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
   <update id="updateDetailCode" databaseId="h2">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=CAST(#{additionalAttributes} AS JSON), use_yn=#{useYn}, valid_from=CAST(#{validFrom} AS date), valid_to=CAST(#{validTo} AS date), updated_at=CURRENT_TIMESTAMP WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
+
+  <sql id="commonConfigurationFilters">
+    <where>
+      <if test="configKey != null and configKey != ''">AND config_key = #{configKey}</if>
+      <if test="keyword != null and keyword != ''">AND (LOWER(config_key) LIKE CONCAT('%', LOWER(#{keyword}), '%') OR LOWER(config_name) LIKE CONCAT('%', LOWER(#{keyword}), '%'))</if>
+      <if test="filter != null and filter != ''">AND (LOWER(config_key) LIKE CONCAT('%', LOWER(#{filter}), '%') OR LOWER(config_name) LIKE CONCAT('%', LOWER(#{filter}), '%'))</if>
+    </where>
+  </sql>
+  <select id="listCommonConfigurations" resultType="map">
+    SELECT config_key as "configKey", config_name as "configName", config_value as "configValue", value_unit as "valueUnit", updated_at as "updatedAt"
+    FROM common_configuration
+    <include refid="commonConfigurationFilters" />
+    ORDER BY
+      <choose>
+        <when test="sort == 'configName,desc'">config_name DESC</when>
+        <when test="sort == 'configValue,asc'">config_value ASC</when>
+        <when test="sort == 'configValue,desc'">config_value DESC</when>
+        <otherwise>config_key ASC</otherwise>
+      </choose>
+    LIMIT #{size} OFFSET #{offset}
+  </select>
+  <select id="countCommonConfigurations" resultType="long">
+    SELECT count(*) FROM common_configuration
+    <include refid="commonConfigurationFilters" />
+  </select>
+  <select id="findCommonConfiguration" resultType="map">
+    SELECT config_key as "configKey", config_name as "configName", config_value as "configValue", value_unit as "valueUnit", updated_at as "updatedAt"
+    FROM common_configuration WHERE config_key = #{configKey}
+  </select>
+  <update id="updateCommonConfiguration">
+    UPDATE common_configuration SET config_value=#{configValue}, updated_at=now() WHERE config_key=#{configKey}
+  </update>
+  <update id="updateCommonConfiguration" databaseId="h2">
+    UPDATE common_configuration SET config_value=#{configValue}, updated_at=CURRENT_TIMESTAMP WHERE config_key=#{configKey}
+  </update>
 </mapper>

@@ -46,4 +46,9 @@ public interface CommonMapper {
   List<Map<String,Object>> listDetailCodes(Map<String,Object> filters);
   void createDetailCode(Map<String,Object> request);
   int updateDetailCode(Map<String,Object> request);
+
+  List<Map<String,Object>> listCommonConfigurations(Map<String,Object> filters);
+  long countCommonConfigurations(Map<String,Object> filters);
+  Map<String,Object> findCommonConfiguration(@Param("configKey") String configKey);
+  int updateCommonConfiguration(Map<String,Object> request);
 }

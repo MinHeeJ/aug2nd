@@ -82,7 +82,61 @@ public class CommonService {
   @Transactional public Map<String,Object> createDetailCode(String groupId, Map<String,Object> body) { body.put("groupId",groupId); body.putIfAbsent("sortOrder",0); body.putIfAbsent("useYn","Y"); body.putIfAbsent("additionalAttributes","{}"); mapper.createDetailCode(body); return body; }
   @Transactional public Map<String,Object> updateDetailCode(String groupId, String code, Map<String,Object> body) { body.put("groupId",groupId); body.put("codeValue",code); body.putIfAbsent("sortOrder",0); body.putIfAbsent("useYn","Y"); body.putIfAbsent("additionalAttributes","{}"); if(mapper.updateDetailCode(body)==0) throw new NotFoundException("상세코드를 찾을 수 없습니다."); return body; }
 
+  public Map<String,Object> listCommonConfigurations(Map<String,Object> q) {
+    int page = parseInt(defaultStr(q, "page", "0"), 0);
+    int size = parseInt(defaultStr(q, "size", defaultPageSize()), 20);
+    if (page < 0) throw new ValidationException("페이지 번호를 확인하세요.", Map.of("page", "0 이상이어야 합니다."));
+    if (size < 1 || size > 500) throw new ValidationException("페이지당 조회건수를 확인하세요.", Map.of("size", "1~500 범위여야 합니다."));
+    Map<String,Object> filters = new HashMap<>(q);
+    filters.put("page", page);
+    filters.put("size", size);
+    filters.put("offset", page * size);
+    long total = mapper.countCommonConfigurations(filters);
+    List<Map<String,Object>> rows = mapper.listCommonConfigurations(filters);
+    int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);
+    return Map.of(
+      "rows", rows,
+      "pagination", Map.of("page", page, "size", size, "totalElements", total, "totalPages", totalPages)
+    );
+  }
+
+  public Map<String,Object> getCommonConfiguration(String configKey) {
+    Map<String,Object> row = mapper.findCommonConfiguration(configKey);
+    if (row == null) throw new NotFoundException("환경설정을 찾을 수 없습니다.");
+    return row;
+  }
+
+  @Transactional public Map<String,Object> updateCommonConfiguration(String configKey, Map<String,Object> body) {
+    String value = str(body, "configValue");
+    if (value == null || value.isBlank()) throw new ValidationException("환경설정 값을 확인하세요.", Map.of("configValue", "필수입니다."));
+    if (mapper.findCommonConfiguration(configKey) == null) throw new NotFoundException("환경설정을 찾을 수 없습니다.");
+    Map<String,Object> req = new HashMap<>();
+    req.put("configKey", configKey);
+    req.put("configValue", value);
+    mapper.updateCommonConfiguration(req);
+    return getCommonConfiguration(configKey);
+  }
+
+  public Map<String,Object> queryDefaults() {
+    Map<String,Object> pageSize = getCommonConfiguration("페이지당 조회건수");
+    Map<String,Object> defaultSearchPeriod = getCommonConfiguration("기본 검색기간");
+    return Map.of("pageSize", String.valueOf(pageSize.get("configValue")), "defaultSearchPeriod", String.valueOf(defaultSearchPeriod.get("configValue")));
+  }
+
+  public Map<String,Object> pageSizeDefault() { return Map.of("pageSize", String.valueOf(getCommonConfiguration("페이지당 조회건수").get("configValue"))); }
+  public Map<String,Object> defaultSearchPeriod() { return Map.of("defaultSearchPeriod", String.valueOf(getCommonConfiguration("기본 검색기간").get("configValue"))); }
+  public Map<String,Object> configKeyPayload(String configKey) { getCommonConfiguration(configKey); return Map.of("configKey", configKey); }
+  @Transactional public Map<String,Object> configValuePayload(String configKey, Map<String,Object> body) {
+    Map<String,Object> updated = updateCommonConfiguration(configKey, body);
+    return Map.of("configKey", updated.get("configKey"), "configValue", updated.get("configValue"));
+  }
+
   private String str(Map<String,Object> m, String k) { Object v=m.get(k); return v==null?null:String.valueOf(v); }
   private String defaultStr(Map<String,Object> m, String k, String d) { String v=str(m,k); return v==null?d:v; }
   private String required(Map<String,Object> m, String k) { String v=str(m,k); if(v==null || v.isBlank()) throw new ValidationException("필수값을 확인하세요.", Map.of(k,"필수입니다.")); return v; }
+  private int parseInt(String value, int fallback) { try { return Integer.parseInt(value); } catch (Exception ignored) { return fallback; } }
+  private String defaultPageSize() {
+    Map<String,Object> row = mapper.findCommonConfiguration("페이지당 조회건수");
+    return row == null ? "20" : String.valueOf(row.get("configValue"));
+  }
 }
