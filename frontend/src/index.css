@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 99%;
+  --foreground: 222 36% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 36% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 36% 15%;
+  --primary: 221 73% 46%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 216 44% 94%;
+  --secondary-foreground: 222 36% 18%;
+  --muted: 216 33% 95%;
+  --muted-foreground: 218 12% 43%;
+  --accent: 207 64% 92%;
+  --accent-foreground: 221 58% 28%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 216 25% 88%;
+  --input: 216 25% 88%;
+  --ring: 221 73% 46%;
+  --sidebar: 224 46% 12%;
+  --sidebar-foreground: 213 31% 91%;
+  --sidebar-primary: 221 73% 54%;
+  --sidebar-primary-foreground: 210 40% 98%;
+  --sidebar-accent: 222 42% 18%;
+  --sidebar-accent-foreground: 210 40% 98%;
+  --sidebar-border: 222 34% 20%;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font-family:
+    "Pretendard Variable",
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html {
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  width: 100%;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
