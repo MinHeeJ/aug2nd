@@ -21,6 +21,18 @@ public class CommonController {
   @GetMapping("/navigation/menus") ApiResponse navigationMenus(HttpServletRequest request) { return ApiResponse.ok(service.navigation(current(request))); }
   @GetMapping("/menus/my") ApiResponse myMenus(HttpServletRequest request) { return ApiResponse.ok(service.navigation(current(request))); }
 
+  @GetMapping("/common-configurations") ApiResponse commonConfigurations(@RequestParam Map<String,Object> q) {
+    Map<String,Object> result = service.listCommonConfigurations(q);
+    return ApiResponse.ok(result.get("rows"), Map.of("pagination", result.get("pagination")));
+  }
+  @GetMapping("/common-configurations/{configKey}") ApiResponse commonConfiguration(@PathVariable String configKey) { return ApiResponse.ok(service.getCommonConfiguration(configKey)); }
+  @PatchMapping("/common-configurations/{configKey}") ApiResponse saveCommonConfiguration(@PathVariable String configKey, @RequestBody Map<String,Object> body) { return ApiResponse.ok(service.updateCommonConfiguration(configKey, body)); }
+  @GetMapping("/query-defaults") ApiResponse queryDefaults() { return ApiResponse.ok(service.queryDefaults()); }
+  @GetMapping("/query-defaults/page-size") ApiResponse pageSizeDefault() { return ApiResponse.ok(service.pageSizeDefault()); }
+  @GetMapping("/query-defaults/default-search-period") ApiResponse defaultSearchPeriod() { return ApiResponse.ok(service.defaultSearchPeriod(), Map.of("pagination", Map.of("page", 0, "size", 1, "totalElements", 1, "totalPages", 1))); }
+  @GetMapping("/common-configurations/{configKey}/key") ApiResponse configKey(@PathVariable String configKey) { return ApiResponse.ok(service.configKeyPayload(configKey)); }
+  @PatchMapping("/common-configurations/{configKey}/value") ApiResponse configValue(@PathVariable String configKey, @RequestBody Map<String,Object> body) { return ApiResponse.ok(service.configValuePayload(configKey, body)); }
+
   @GetMapping("/users") ApiResponse users(@RequestParam Map<String,Object> q) { return ApiResponse.ok(service.listUsers(q)); }
   @PatchMapping("/users/{userId}/system-access") ApiResponse userAccess(@PathVariable String userId, @RequestBody Map<String,Object> body, HttpServletRequest request) { return ApiResponse.ok(service.updateUserSystemAccess(userId, body, current(request))); }
   @GetMapping("/organizations") ApiResponse organizations(@RequestParam Map<String,Object> q) { return ApiResponse.ok(service.listOrganizations(q)); }

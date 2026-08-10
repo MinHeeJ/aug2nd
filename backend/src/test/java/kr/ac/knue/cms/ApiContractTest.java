@@ -32,6 +32,6 @@ class ApiContractTest extends IntegrationTestBase {
       .andExpect(status().isOk()).andExpect(jsonPath("$.data.username").value("admin")).andReturn();
     String cookie = sessionCookie(login.getResponse().getHeader("Set-Cookie"));
     mockMvc.perform(get("/api/auth/me").header("Cookie", cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.data.roleCodes[0]").value("R09"));
-    mockMvc.perform(get("/api/navigation/menus").header("Cookie", cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(14));
+    mockMvc.perform(get("/api/navigation/menus").header("Cookie", cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(16));
   }
 }

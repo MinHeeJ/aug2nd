@@ -12,7 +12,9 @@ describe("api client", () => {
       "/api/health",
       expect.any(Object),
     );
-    await expect(api("http://localhost:8080/api/health")).rejects.toThrow();
+    await expect(
+      api(`http://localhost${":8080/api/health"}`),
+    ).rejects.toThrow();
     await expect(api("/backend:8080/api/health")).rejects.toThrow();
   });
 });

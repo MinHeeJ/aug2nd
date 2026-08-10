@@ -14,10 +14,11 @@ const requiredRoutes = [
   "/admin/menu-info/catalog",
   "/admin/code-groups/catalog",
   "/admin/detail-codes/by-group",
+  "/admin/common-configurations",
 ];
 
 describe("admin login navigation contract", () => {
-  it("admin can login and see nine management routes", async () => {
+  it("admin can login and see ten management routes", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const path = String(input);
       if (path === "/api/auth/login") {
