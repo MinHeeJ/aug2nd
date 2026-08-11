@@ -16,6 +16,8 @@ public interface CommonMapper {
   List<Map<String,Object>> navigationMenus(@Param("roleCodes") List<String> roleCodes);
 
   List<Map<String,Object>> listUsers(Map<String,Object> filters);
+  Map<String,Object> getEnvironmentSettings();
+  int updateEnvironmentSettings(Map<String,Object> request);
   int updateUserSystemAccess(Map<String,Object> request);
   void insertUserChange(Map<String,Object> request);
   List<Map<String,Object>> listOrganizations(Map<String,Object> filters);

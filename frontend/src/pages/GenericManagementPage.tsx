@@ -75,6 +75,14 @@ export const screenConfigs = {
       f("employmentStatus", "재직상태"),
       f("roleCode", "역할"),
       f("useYn", "사용여부", { kind: "select", options: ["", "Y", "N"] }),
+      f("size", "페이지당 조회건수", {
+        kind: "number",
+        helper: "공통 환경설정 기본값",
+      }),
+      f("defaultSearchPeriodDays", "기본 검색기간", {
+        kind: "number",
+        helper: "공통 환경설정 기본값",
+      }),
     ],
     columns: [
       f("employeeNo", "교번"),
@@ -837,6 +845,23 @@ export function GenericManagementPage({
       setFieldErrors(e?.fields ?? {});
     }
   }, [filters.organizationCode, filters.userId, readPath, selected]);
+
+  useEffect(() => {
+    if (configKey !== "users") return;
+    const hasDefaults = filters.size || filters.defaultSearchPeriodDays;
+    if (hasDefaults) return;
+    api<{ pageSize: number; defaultSearchPeriodDays: number }>(
+      "/api/common/environment-settings/query-defaults",
+    )
+      .then((defaults) => {
+        setFilters((current) => ({
+          ...current,
+          size: String(defaults.pageSize),
+          defaultSearchPeriodDays: String(defaults.defaultSearchPeriodDays),
+        }));
+      })
+      .catch(() => undefined);
+  }, [configKey, filters.defaultSearchPeriodDays, filters.size]);
 
   useEffect(() => {
     void load();

@@ -29,7 +29,40 @@ public class CommonService {
   public Map<String,Object> me(CurrentUser user) { return Map.of("userId", user.userId(), "username", user.username(), "roleCodes", user.roleCodes()); }
   public List<Map<String,Object>> navigation(CurrentUser user) { return mapper.navigationMenus(user.roleCodes()); }
 
-  public List<Map<String,Object>> listUsers(Map<String,Object> q) { return mapper.listUsers(q); }
+
+public List<Map<String,Object>> listUsers(Map<String,Object> q) {
+  Map<String,Object> request = new HashMap<>(q);
+  Integer requestedSize = positiveInt(request.get("size"));
+  if (requestedSize == null) {
+    Map<String,Object> defaults = mapper.getEnvironmentSettings();
+    requestedSize = defaults == null ? 200 : positiveInt(defaults.get("pageSize"));
+  }
+  request.put("size", requestedSize == null ? 200 : requestedSize);
+  return mapper.listUsers(request);
+}
+public Map<String,Object> getEnvironmentSettings() { return mapper.getEnvironmentSettings(); }
+public Map<String,Object> getUserQueryDefaults() {
+  Map<String,Object> settings = mapper.getEnvironmentSettings();
+  return Map.of(
+    "pageSize", settings.get("pageSize"),
+    "defaultSearchPeriodDays", settings.get("defaultSearchPeriodDays")
+  );
+}
+@Transactional public Map<String,Object> updateEnvironmentSettings(Map<String,Object> body) {
+  Map<String,Object> current = mapper.getEnvironmentSettings();
+  if (current == null) throw new NotFoundException("공통 환경설정을 찾을 수 없습니다.");
+  Map<String,String> fields = new LinkedHashMap<>();
+  Map<String,Object> request = new HashMap<>();
+  request.put("settingId", "COMMON");
+  for (String key : List.of("sessionIdleMinutes", "pageSize", "defaultSearchPeriodDays", "bulkQueryThresholdCount", "longTaskNoticeThresholdMinutes")) {
+    Object source = body.containsKey(key) ? body.get(key) : current.get(key);
+    Integer value = positiveInt(source);
+    if (value == null) fields.put(key, "1 이상의 숫자여야 합니다."); else request.put(key, value);
+  }
+  if (!fields.isEmpty()) throw new ValidationException("환경설정 값을 확인하세요.", fields);
+  mapper.updateEnvironmentSettings(request);
+  return mapper.getEnvironmentSettings();
+}
   @Transactional public Map<String,Object> updateUserSystemAccess(String userId, Map<String,Object> body, CurrentUser actor) {
     if (body.containsKey("name") || body.containsKey("employeeNo") || body.containsKey("organizationCode") || body.containsKey("jobGrade")) throw new ValidationException("KORUS 원천 인사정보는 수정할 수 없습니다.", Map.of("korusSource","조회 전용입니다."));
     String yn = defaultStr(body,"systemUseYn", defaultStr(body,"useYn", null));
@@ -82,6 +115,11 @@ public class CommonService {
   @Transactional public Map<String,Object> createDetailCode(String groupId, Map<String,Object> body) { body.put("groupId",groupId); body.putIfAbsent("sortOrder",0); body.putIfAbsent("useYn","Y"); body.putIfAbsent("additionalAttributes","{}"); mapper.createDetailCode(body); return body; }
   @Transactional public Map<String,Object> updateDetailCode(String groupId, String code, Map<String,Object> body) { body.put("groupId",groupId); body.put("codeValue",code); body.putIfAbsent("sortOrder",0); body.putIfAbsent("useYn","Y"); body.putIfAbsent("additionalAttributes","{}"); if(mapper.updateDetailCode(body)==0) throw new NotFoundException("상세코드를 찾을 수 없습니다."); return body; }
 
+  private Integer positiveInt(Object raw) {
+    if (raw == null) return null;
+    try { int value = raw instanceof Number n ? n.intValue() : Integer.parseInt(String.valueOf(raw)); return value > 0 ? value : null; }
+    catch (RuntimeException e) { return null; }
+  }
   private String str(Map<String,Object> m, String k) { Object v=m.get(k); return v==null?null:String.valueOf(v); }
   private String defaultStr(Map<String,Object> m, String k, String d) { String v=str(m,k); return v==null?d:v; }
   private String required(Map<String,Object> m, String k) { String v=str(m,k); if(v==null || v.isBlank()) throw new ValidationException("필수값을 확인하세요.", Map.of(k,"필수입니다.")); return v; }

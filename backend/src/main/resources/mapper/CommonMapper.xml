@@ -48,8 +48,22 @@
       <if test="useYn != null and useYn != ''">AND u.system_use_yn = #{useYn}</if>
     </where>
     GROUP BY u.user_id, k.employee_no, k.name, k.organization_code, o.organization_name, k.position_name, k.job_grade, k.employment_status, k.retirement_date, k.last_synced_at
-    ORDER BY k.name NULLS LAST, u.user_id LIMIT 200
+    ORDER BY k.name NULLS LAST, u.user_id LIMIT #{size}
   </select>
+  <select id="getEnvironmentSettings" resultType="map">
+    SELECT setting_id as "settingId", session_idle_minutes as "sessionIdleMinutes", page_size as "pageSize", default_search_period_days as "defaultSearchPeriodDays", bulk_query_threshold_count as "bulkQueryThresholdCount", long_task_notice_threshold_minutes as "longTaskNoticeThresholdMinutes", updated_at as "updatedAt"
+    FROM environment_settings WHERE setting_id = 'COMMON'
+  </select>
+  <update id="updateEnvironmentSettings">
+    UPDATE environment_settings
+    SET session_idle_minutes=#{sessionIdleMinutes}, page_size=#{pageSize}, default_search_period_days=#{defaultSearchPeriodDays}, bulk_query_threshold_count=#{bulkQueryThresholdCount}, long_task_notice_threshold_minutes=#{longTaskNoticeThresholdMinutes}, updated_at=now()
+    WHERE setting_id=#{settingId}
+  </update>
+  <update id="updateEnvironmentSettings" databaseId="h2">
+    UPDATE environment_settings
+    SET session_idle_minutes=#{sessionIdleMinutes}, page_size=#{pageSize}, default_search_period_days=#{defaultSearchPeriodDays}, bulk_query_threshold_count=#{bulkQueryThresholdCount}, long_task_notice_threshold_minutes=#{longTaskNoticeThresholdMinutes}, updated_at=CURRENT_TIMESTAMP
+    WHERE setting_id=#{settingId}
+  </update>
   <update id="updateUserSystemAccess">
     UPDATE user_accounts SET system_use_yn=#{systemUseYn}, status=#{status}, updated_at=now() WHERE user_id=#{userId}
   </update>
