@@ -1,9 +1,6 @@
 node_modules
-.git
+.next
 dist
 build
-.next
 coverage
-.vite
-.cache
-*.log
+.git

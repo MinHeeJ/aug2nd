@@ -26,6 +26,7 @@ const routeLabels: Record<string, string> = {
   "/admin/menu-info/catalog": "메뉴 정보 관리",
   "/admin/code-groups/catalog": "코드그룹 관리",
   "/admin/detail-codes/by-group": "상세코드 관리",
+  "/admin/common/environment-settings": "공통 환경설정",
 };
 
 const fallbackRoutes = Object.keys(routeLabels).filter(

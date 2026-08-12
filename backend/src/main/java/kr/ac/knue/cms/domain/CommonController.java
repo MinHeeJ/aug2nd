@@ -22,6 +22,9 @@ public class CommonController {
   @GetMapping("/menus/my") ApiResponse myMenus(HttpServletRequest request) { return ApiResponse.ok(service.navigation(current(request))); }
 
   @GetMapping("/users") ApiResponse users(@RequestParam Map<String,Object> q) { return ApiResponse.ok(service.listUsers(q)); }
+  @GetMapping("/common/environment-settings") ApiResponse environmentSettings() { return ApiResponse.ok(service.getEnvironmentSettings()); }
+  @PutMapping("/common/environment-settings") ApiResponse updateEnvironmentSettings(@RequestBody Map<String,Object> body) { return ApiResponse.ok(service.updateEnvironmentSettings(body)); }
+  @GetMapping("/common/environment-settings/query-defaults") ApiResponse userQueryDefaults() { return ApiResponse.ok(service.getUserQueryDefaults()); }
   @PatchMapping("/users/{userId}/system-access") ApiResponse userAccess(@PathVariable String userId, @RequestBody Map<String,Object> body, HttpServletRequest request) { return ApiResponse.ok(service.updateUserSystemAccess(userId, body, current(request))); }
   @GetMapping("/organizations") ApiResponse organizations(@RequestParam Map<String,Object> q) { return ApiResponse.ok(service.listOrganizations(q)); }
   @GetMapping("/organizations/hierarchy") ApiResponse organizationHierarchy() { return ApiResponse.ok(service.getOrganizationHierarchy()); }
