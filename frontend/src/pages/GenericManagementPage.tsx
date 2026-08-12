@@ -1131,7 +1131,15 @@ export function GenericManagementPage({
                               key={column.key}
                             >
                               {isStatus ? (
-                                <span className="rounded-full border bg-muted/50 px-2 py-0.5 text-xs font-medium">
+                                <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+                                  value === "ACTIVE"
+                                    ? "bg-green-500/50"
+                                    : value === "REVOKED"
+                                      ? "bg-red-500/50"
+                                      : value === "EXPIRED"
+                                        ? "bg-yellow-500/50"
+                                        : "bg-muted/50"
+                                }`}>
                                   {value || "-"}
                                 </span>
                               ) : (
