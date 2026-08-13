@@ -30,7 +30,23 @@ public class AuthInterceptor implements HandlerInterceptor {
     CurrentUser currentUser = new CurrentUser(userId, String.valueOf(session.get("username")), roles);
     request.setAttribute("currentUser", currentUser);
     if (!currentUser.hasRole("R09")) return reject(response, 403, "권한이 없습니다.");
+    String screenId = secondWaveScreen(path);
+    String actionColumn = actionColumn(request.getMethod());
+    if (screenId != null && actionColumn != null && mapper.countAllowedFunctionPermission(roles, screenId, actionColumn) == 0) return reject(response, 403, "기능 권한이 없습니다.");
     return true;
+  }
+  private String secondWaveScreen(String path) {
+    if (path.startsWith("/api/position-assignments")) return "SCR-CMN-POSITION-MGMT";
+    if (path.startsWith("/api/function-permissions")) return "SCR-CMN-FUNCTION-PERM-MGMT";
+    if (path.startsWith("/api/data-scope-permissions")) return "SCR-CMN-DATA-SCOPE-MGMT";
+    return null;
+  }
+  private String actionColumn(String method) {
+    if ("GET".equals(method)) return "can_read";
+    if ("POST".equals(method)) return "can_create";
+    if ("PUT".equals(method) || "PATCH".equals(method)) return "can_update";
+    if ("DELETE".equals(method)) return "can_delete";
+    return null;
   }
   private String cookie(HttpServletRequest request, String name) {
     if (request.getCookies() != null) {

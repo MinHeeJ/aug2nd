@@ -430,6 +430,223 @@ export const screenConfigs = {
       },
     }),
   },
+  positionAssignments: {
+    title: "보직 관리",
+    eyebrow: "SCR-CMN-POSITION-MGMT",
+    description:
+      "학과장 등 보직정보를 보직코드·대상 사용자·소속조직·유효기간으로 등록하고 조회합니다. 사용자 인사정보와 조직구조 원천 데이터는 변경하지 않습니다.",
+    route: "/admin/position-assignments/manage",
+    menuPath: "시스템 관리 > 사용자·조직 관리 > 보직 관리",
+    archetype: "search/list/modal-form",
+    readPath: "/api/position-assignments",
+    filters: [
+      f("positionCode", "보직코드"),
+      f("userId", "대상 사용자ID"),
+      f("organizationCode", "소속조직코드"),
+      f("baseDate", "기준일", { kind: "date" }),
+      f("pageSize", "목록 표시 건수", {
+        kind: "select",
+        options: ["20", "50", "100"],
+      }),
+    ],
+    columns: [
+      f("positionAssignmentId", "보직ID"),
+      f("positionCode", "보직코드"),
+      f("userId", "사용자ID"),
+      f("username", "계정"),
+      f("organizationCode", "조직코드"),
+      f("organizationName", "소속조직"),
+      f("validFrom", "유효 시작일"),
+      f("validTo", "유효 종료일"),
+      f("useYn", "사용"),
+    ],
+    formFields: [
+      f("positionAssignmentId", "보직ID", { readonly: "always" }),
+      f("positionCode", "보직코드", { required: true }),
+      f("userId", "대상 사용자ID", { required: true }),
+      f("organizationCode", "소속조직코드", { required: true }),
+      f("validFrom", "유효 시작일", { kind: "date", required: true }),
+      f("validTo", "유효 종료일", { kind: "date" }),
+      f("useYn", "사용여부", { kind: "select", options: ["Y", "N"] }),
+      f("reason", "처리 사유", { kind: "textarea" }),
+    ],
+    allowCreate: true,
+    createLabel: "보직 신규 등록",
+    primaryLabel: "보직 저장",
+    readonlyNote:
+      "보직 관리는 메뉴·기능 권한을 직접 설정하지 않으며 KORUS 인사·조직 원천정보를 수정하지 않습니다.",
+    constraints: [
+      "유효 종료일이 시작일보다 이전이면 서버 검증 오류를 표시합니다.",
+      "기준일 조건은 서버 조회조건으로 적용합니다.",
+    ],
+    mutation: (s, form, mode) => {
+      const editableFields = {
+        positionCode: choice(form.positionCode, asText(s?.positionCode)),
+        userId: choice(form.userId, asText(s?.userId)),
+        organizationCode: choice(
+          form.organizationCode,
+          asText(s?.organizationCode),
+        ),
+        validFrom: choice(form.validFrom, asText(s?.validFrom) || today()),
+        validTo: form.validTo || asText(s?.validTo) || null,
+        useYn: choice(form.useYn, asText(s?.useYn) || "Y"),
+        reason: choice(form.reason, "보직 저장"),
+      };
+      return mode === "create"
+        ? {
+            path: "/api/position-assignments",
+            method: "POST",
+            body: editableFields,
+          }
+        : {
+            path: `/api/position-assignments/${asText(s?.positionAssignmentId)}`,
+            method: "PUT",
+            body: editableFields,
+          };
+    },
+  },
+  functionPermissions: {
+    title: "기능 권한 관리",
+    eyebrow: "SCR-CMN-FUNCTION-PERM-MGMT",
+    description:
+      "역할·화면 조합별 조회·등록·수정·삭제·확인·인증·승인·승인취소·출력·엑셀·일괄처리 권한을 독립적으로 저장합니다.",
+    route: "/admin/function-permissions/matrix",
+    menuPath: "시스템 관리 > 역할·권한 관리 > 기능 권한 관리",
+    archetype: "function permission matrix",
+    readPath: "/api/function-permissions",
+    filters: [
+      f("roleCode", "역할코드"),
+      f("screenId", "화면ID"),
+      f("pageSize", "목록 표시 건수", {
+        kind: "select",
+        options: ["20", "50", "100"],
+      }),
+    ],
+    columns: [
+      f("roleCode", "역할"),
+      f("screenId", "화면ID"),
+      f("menuName", "화면명"),
+      f("canRead", "조회"),
+      f("canCreate", "등록"),
+      f("canUpdate", "수정"),
+      f("canDelete", "삭제"),
+      f("canApprove", "승인"),
+      f("canExcel", "엑셀"),
+      f("canBatch", "일괄"),
+    ],
+    formFields: [
+      f("roleCode", "역할코드", { required: true }),
+      f("screenId", "화면ID", { required: true }),
+      f("canRead", "조회", { kind: "select", options: ["Y", "N"] }),
+      f("canCreate", "등록", { kind: "select", options: ["Y", "N"] }),
+      f("canUpdate", "수정", { kind: "select", options: ["Y", "N"] }),
+      f("canDelete", "삭제", { kind: "select", options: ["Y", "N"] }),
+      f("canConfirm", "확인", { kind: "select", options: ["Y", "N"] }),
+      f("canCertify", "인증", { kind: "select", options: ["Y", "N"] }),
+      f("canApprove", "승인", { kind: "select", options: ["Y", "N"] }),
+      f("canCancelApprove", "승인취소", {
+        kind: "select",
+        options: ["Y", "N"],
+      }),
+      f("canPrint", "출력", { kind: "select", options: ["Y", "N"] }),
+      f("canExcel", "엑셀", { kind: "select", options: ["Y", "N"] }),
+      f("canBatch", "일괄처리", { kind: "select", options: ["Y", "N"] }),
+      f("useYn", "사용여부", { kind: "select", options: ["Y", "N"] }),
+    ],
+    primaryLabel: "기능권한 저장",
+    constraints: [
+      "메뉴 진입 허용 여부는 메뉴 권한 관리에서 분리하여 설정합니다.",
+      "한 기능구분 저장이 다른 기능구분 값을 임의로 변경하지 않습니다.",
+    ],
+    mutation: (s, form) => ({
+      path: "/api/function-permissions",
+      method: "PUT",
+      body: Object.fromEntries(
+        [
+          "roleCode",
+          "screenId",
+          "canRead",
+          "canCreate",
+          "canUpdate",
+          "canDelete",
+          "canConfirm",
+          "canCertify",
+          "canApprove",
+          "canCancelApprove",
+          "canPrint",
+          "canExcel",
+          "canBatch",
+          "useYn",
+        ].map((key) => [
+          key,
+          choice(
+            form[key],
+            asText(s?.[key]) || (key.startsWith("can") ? "N" : "Y"),
+          ),
+        ]),
+      ),
+    }),
+  },
+  dataScopePermissions: {
+    title: "데이터 범위 권한",
+    eyebrow: "SCR-CMN-DATA-SCOPE-MGMT",
+    description:
+      "역할별 데이터 범위를 본인, 소속학과, 단과대학, 담당업무, 전체 중 단일 유형으로 저장하고 조직·업무영역 조건을 서버 조회조건에 적용합니다.",
+    route: "/admin/data-scope-permissions/manage",
+    menuPath: "시스템 관리 > 역할·권한 관리 > 데이터 범위 권한",
+    archetype: "data scope policy",
+    readPath: "/api/data-scope-permissions",
+    filters: [
+      f("roleCode", "역할코드"),
+      f("scopeType", "범위유형", {
+        kind: "select",
+        options: ["", "SELF", "DEPARTMENT", "COLLEGE", "BUSINESS", "ALL"],
+      }),
+      f("organizationCode", "조직코드"),
+      f("businessArea", "업무영역"),
+      f("pageSize", "목록 표시 건수", {
+        kind: "select",
+        options: ["20", "50", "100"],
+      }),
+    ],
+    columns: [
+      f("roleCode", "역할"),
+      f("roleName", "역할명"),
+      f("scopeType", "범위유형"),
+      f("organizationCode", "조직코드"),
+      f("organizationName", "조직명"),
+      f("businessArea", "업무영역"),
+      f("useYn", "사용"),
+    ],
+    formFields: [
+      f("roleCode", "역할코드", { required: true }),
+      f("scopeType", "범위유형", {
+        kind: "select",
+        options: ["SELF", "DEPARTMENT", "COLLEGE", "BUSINESS", "ALL"],
+        required: true,
+      }),
+      f("organizationCode", "조직코드"),
+      f("businessArea", "업무영역"),
+      f("useYn", "사용여부", { kind: "select", options: ["Y", "N"] }),
+    ],
+    primaryLabel: "데이터 범위 저장",
+    constraints: [
+      "데이터 범위는 화면 필터가 아니라 서버 조회조건 정책으로 저장됩니다.",
+      "역할별 단일 범위 유형으로 저장합니다.",
+    ],
+    mutation: (s, form) => ({
+      path: "/api/data-scope-permissions",
+      method: "PUT",
+      body: {
+        roleCode: choice(form.roleCode, asText(s?.roleCode)),
+        scopeType: choice(form.scopeType, asText(s?.scopeType) || "ALL"),
+        organizationCode:
+          form.organizationCode || asText(s?.organizationCode) || null,
+        businessArea: form.businessArea || asText(s?.businessArea) || null,
+        useYn: choice(form.useYn, asText(s?.useYn) || "Y"),
+      },
+    }),
+  },
   menuStructure: {
     title: "메뉴 구조 관리",
     eyebrow: "SCR-CMN-MENU-STRUCTURE-TREE",
@@ -768,6 +985,7 @@ export function GenericManagementPage({
     groupId: initialGroupId,
     userId: initialUserId,
     organizationCode: initialOrgCode,
+    pageSize: "20",
   });
   const [form, setForm] = useState<Record<string, string>>({
     groupId: initialGroupId,

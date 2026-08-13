@@ -53,6 +53,14 @@ public class CommonController {
   @PostMapping("/code-groups/{groupId}/codes") ApiResponse createDetailCode(@PathVariable String groupId, @RequestBody Map<String,Object> body) { return ApiResponse.ok(service.createDetailCode(groupId, body)); }
   @PutMapping("/code-groups/{groupId}/codes/{codeValue}") ApiResponse updateDetailCode(@PathVariable String groupId, @PathVariable String codeValue, @RequestBody Map<String,Object> body) { return ApiResponse.ok(service.updateDetailCode(groupId, codeValue, body)); }
 
+  @GetMapping("/position-assignments") ApiResponse positionAssignments(@RequestParam Map<String,Object> q) { return ApiResponse.ok(service.listPositionAssignments(q)); }
+  @PostMapping("/position-assignments") ApiResponse createPositionAssignment(@RequestBody Map<String,Object> body, HttpServletRequest request) { return ApiResponse.ok(service.createPositionAssignment(body, current(request))); }
+  @PutMapping("/position-assignments/{assignmentId}") ApiResponse updatePositionAssignment(@PathVariable Long assignmentId, @RequestBody Map<String,Object> body, HttpServletRequest request) { return ApiResponse.ok(service.updatePositionAssignment(assignmentId, body, current(request))); }
+  @GetMapping("/function-permissions") ApiResponse functionPermissions(@RequestParam Map<String,Object> q) { return ApiResponse.ok(service.listFunctionPermissions(q)); }
+  @PutMapping("/function-permissions") ApiResponse saveFunctionPermission(@RequestBody Map<String,Object> body) { return ApiResponse.ok(service.saveFunctionPermission(body)); }
+  @GetMapping("/data-scope-permissions") ApiResponse dataScopePermissions(@RequestParam Map<String,Object> q) { return ApiResponse.ok(service.listDataScopePermissions(q)); }
+  @PutMapping("/data-scope-permissions") ApiResponse saveDataScopePermission(@RequestBody Map<String,Object> body) { return ApiResponse.ok(service.saveDataScopePermission(body)); }
+
   private CurrentUser current(HttpServletRequest request) { return (CurrentUser) request.getAttribute("currentUser"); }
   private String cookie(HttpServletRequest request) {
     if (request.getCookies() != null) {

@@ -46,4 +46,27 @@ describe("GenericManagementPage UI Contract", () => {
       ),
     );
   });
+
+  it("defines second-wave management screens with relative API paths and default page size filter", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ success: true, data: [], meta: {} }),
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={["/admin/position-assignments/manage"]}>
+        <GenericManagementPage configKey="positionAssignments" />
+      </MemoryRouter>,
+    );
+
+    expect((await screen.findAllByText(/보직 관리/)).length).toBeGreaterThan(0);
+    expect(screen.getByText(/목록 표시 건수/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/position-assignments?pageSize=20",
+        expect.any(Object),
+      ),
+    );
+  });
 });

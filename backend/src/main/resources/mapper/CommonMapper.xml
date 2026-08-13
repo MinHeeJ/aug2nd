@@ -145,4 +145,73 @@
   <insert id="createDetailCode" databaseId="h2">INSERT INTO detail_codes (group_id, code_value, code_name, parent_code_value, sort_order, additional_attributes, use_yn, valid_from, valid_to) VALUES (#{groupId}, #{codeValue}, #{codeName}, #{parentCodeValue}, #{sortOrder}, CAST(#{additionalAttributes} AS JSON), #{useYn}, CAST(#{validFrom} AS date), CAST(#{validTo} AS date))</insert>
   <update id="updateDetailCode">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=CAST(#{additionalAttributes} AS jsonb), use_yn=#{useYn}, valid_from=#{validFrom}::date, valid_to=#{validTo}::date, updated_at=now() WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
   <update id="updateDetailCode" databaseId="h2">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=CAST(#{additionalAttributes} AS JSON), use_yn=#{useYn}, valid_from=CAST(#{validFrom} AS date), valid_to=CAST(#{validTo} AS date), updated_at=CURRENT_TIMESTAMP WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
+
+  <select id="listPositionAssignments" resultType="map">
+    SELECT p.position_assignment_id as "positionAssignmentId", p.position_code as "positionCode", p.user_id as "userId", u.username,
+           p.organization_code as "organizationCode", o.organization_name as "organizationName", p.valid_from as "validFrom", p.valid_to as "validTo", p.use_yn as "useYn", p.reason
+    FROM position_assignments p JOIN user_accounts u ON u.user_id=p.user_id JOIN organizations o ON o.organization_code=p.organization_code
+    <where>
+      <if test="positionCode != null and positionCode != ''">AND p.position_code=#{positionCode}</if>
+      <if test="userId != null and userId != ''">AND p.user_id=#{userId}</if>
+      <if test="organizationCode != null and organizationCode != ''">AND p.organization_code=#{organizationCode}</if>
+      <if test="useYn != null and useYn != ''">AND p.use_yn=#{useYn}</if>
+      <if test="baseDate != null and baseDate != ''">AND p.valid_from &lt;= #{baseDate}::date AND (p.valid_to IS NULL OR p.valid_to &gt;= #{baseDate}::date)</if>
+    </where>
+    ORDER BY p.updated_at DESC LIMIT ${pageSize}
+  </select>
+  <select id="listPositionAssignments" databaseId="h2" resultType="map">
+    SELECT p.position_assignment_id as "positionAssignmentId", p.position_code as "positionCode", p.user_id as "userId", u.username,
+           p.organization_code as "organizationCode", o.organization_name as "organizationName", p.valid_from as "validFrom", p.valid_to as "validTo", p.use_yn as "useYn", p.reason
+    FROM position_assignments p JOIN user_accounts u ON u.user_id=p.user_id JOIN organizations o ON o.organization_code=p.organization_code
+    <where>
+      <if test="positionCode != null and positionCode != ''">AND p.position_code=#{positionCode}</if>
+      <if test="userId != null and userId != ''">AND p.user_id=#{userId}</if>
+      <if test="organizationCode != null and organizationCode != ''">AND p.organization_code=#{organizationCode}</if>
+      <if test="useYn != null and useYn != ''">AND p.use_yn=#{useYn}</if>
+      <if test="baseDate != null and baseDate != ''">AND p.valid_from &lt;= CAST(#{baseDate} AS date) AND (p.valid_to IS NULL OR p.valid_to &gt;= CAST(#{baseDate} AS date))</if>
+    </where>
+    ORDER BY p.updated_at DESC LIMIT ${pageSize}
+  </select>
+  <insert id="createPositionAssignment" useGeneratedKeys="true" keyProperty="positionAssignmentId">
+    INSERT INTO position_assignments (position_code, user_id, organization_code, valid_from, valid_to, use_yn, changed_by, reason) VALUES (#{positionCode}, #{userId}, #{organizationCode}, #{validFrom}::date, #{validTo}::date, #{useYn}, #{changedBy}, #{reason})
+  </insert>
+  <insert id="createPositionAssignment" databaseId="h2" useGeneratedKeys="true" keyProperty="positionAssignmentId">
+    INSERT INTO position_assignments (position_code, user_id, organization_code, valid_from, valid_to, use_yn, changed_by, reason) VALUES (#{positionCode}, #{userId}, #{organizationCode}, CAST(#{validFrom} AS date), CAST(#{validTo} AS date), #{useYn}, #{changedBy}, #{reason})
+  </insert>
+  <update id="updatePositionAssignment">UPDATE position_assignments SET position_code=#{positionCode}, user_id=#{userId}, organization_code=#{organizationCode}, valid_from=#{validFrom}::date, valid_to=#{validTo}::date, use_yn=#{useYn}, changed_by=#{changedBy}, reason=#{reason}, updated_at=now() WHERE position_assignment_id=#{positionAssignmentId}</update>
+  <update id="updatePositionAssignment" databaseId="h2">UPDATE position_assignments SET position_code=#{positionCode}, user_id=#{userId}, organization_code=#{organizationCode}, valid_from=CAST(#{validFrom} AS date), valid_to=CAST(#{validTo} AS date), use_yn=#{useYn}, changed_by=#{changedBy}, reason=#{reason}, updated_at=CURRENT_TIMESTAMP WHERE position_assignment_id=#{positionAssignmentId}</update>
+
+  <select id="listFunctionPermissions" resultType="map">
+    SELECT f.function_permission_id as "functionPermissionId", f.role_code as "roleCode", r.role_name as "roleName", f.screen_id as "screenId", m.menu_name as "menuName",
+           f.can_read as "canRead", f.can_create as "canCreate", f.can_update as "canUpdate", f.can_delete as "canDelete", f.can_confirm as "canConfirm", f.can_certify as "canCertify", f.can_approve as "canApprove", f.can_cancel_approve as "canCancelApprove", f.can_print as "canPrint", f.can_excel as "canExcel", f.can_batch as "canBatch", f.use_yn as "useYn"
+    FROM function_permissions f JOIN roles r ON r.role_code=f.role_code LEFT JOIN menus m ON m.screen_id=f.screen_id
+    <where><if test="roleCode != null and roleCode != ''">AND f.role_code=#{roleCode}</if><if test="screenId != null and screenId != ''">AND f.screen_id=#{screenId}</if><if test="useYn != null and useYn != ''">AND f.use_yn=#{useYn}</if></where>
+    ORDER BY f.role_code, f.screen_id LIMIT ${pageSize}
+  </select>
+  <insert id="upsertFunctionPermission">
+    INSERT INTO function_permissions (role_code, screen_id, can_read, can_create, can_update, can_delete, can_confirm, can_certify, can_approve, can_cancel_approve, can_print, can_excel, can_batch, use_yn)
+    VALUES (#{roleCode}, #{screenId}, #{canRead}, #{canCreate}, #{canUpdate}, #{canDelete}, #{canConfirm}, #{canCertify}, #{canApprove}, #{canCancelApprove}, #{canPrint}, #{canExcel}, #{canBatch}, #{useYn})
+    ON CONFLICT (role_code, screen_id) DO UPDATE SET can_read=EXCLUDED.can_read, can_create=EXCLUDED.can_create, can_update=EXCLUDED.can_update, can_delete=EXCLUDED.can_delete, can_confirm=EXCLUDED.can_confirm, can_certify=EXCLUDED.can_certify, can_approve=EXCLUDED.can_approve, can_cancel_approve=EXCLUDED.can_cancel_approve, can_print=EXCLUDED.can_print, can_excel=EXCLUDED.can_excel, can_batch=EXCLUDED.can_batch, use_yn=EXCLUDED.use_yn, updated_at=now()
+  </insert>
+  <insert id="upsertFunctionPermission" databaseId="h2">
+    MERGE INTO function_permissions (role_code, screen_id, can_read, can_create, can_update, can_delete, can_confirm, can_certify, can_approve, can_cancel_approve, can_print, can_excel, can_batch, use_yn, updated_at) KEY(role_code, screen_id)
+    VALUES (#{roleCode}, #{screenId}, #{canRead}, #{canCreate}, #{canUpdate}, #{canDelete}, #{canConfirm}, #{canCertify}, #{canApprove}, #{canCancelApprove}, #{canPrint}, #{canExcel}, #{canBatch}, #{useYn}, CURRENT_TIMESTAMP)
+  </insert>
+
+  <select id="listDataScopePermissions" resultType="map">
+    SELECT d.data_scope_permission_id as "dataScopePermissionId", d.role_code as "roleCode", r.role_name as "roleName", d.scope_type as "scopeType", d.organization_code as "organizationCode", o.organization_name as "organizationName", d.business_area as "businessArea", d.use_yn as "useYn"
+    FROM data_scope_permissions d JOIN roles r ON r.role_code=d.role_code LEFT JOIN organizations o ON o.organization_code=d.organization_code
+    <where><if test="roleCode != null and roleCode != ''">AND d.role_code=#{roleCode}</if><if test="scopeType != null and scopeType != ''">AND d.scope_type=#{scopeType}</if><if test="organizationCode != null and organizationCode != ''">AND d.organization_code=#{organizationCode}</if><if test="businessArea != null and businessArea != ''">AND d.business_area=#{businessArea}</if><if test="useYn != null and useYn != ''">AND d.use_yn=#{useYn}</if></where>
+    ORDER BY d.role_code LIMIT ${pageSize}
+  </select>
+  <insert id="upsertDataScopePermission">
+    INSERT INTO data_scope_permissions (role_code, scope_type, organization_code, business_area, use_yn) VALUES (#{roleCode}, #{scopeType}, #{organizationCode}, #{businessArea}, #{useYn})
+    ON CONFLICT (role_code) DO UPDATE SET scope_type=EXCLUDED.scope_type, organization_code=EXCLUDED.organization_code, business_area=EXCLUDED.business_area, use_yn=EXCLUDED.use_yn, updated_at=now()
+  </insert>
+  <insert id="upsertDataScopePermission" databaseId="h2">
+    MERGE INTO data_scope_permissions (role_code, scope_type, organization_code, business_area, use_yn, updated_at) KEY(role_code) VALUES (#{roleCode}, #{scopeType}, #{organizationCode}, #{businessArea}, #{useYn}, CURRENT_TIMESTAMP)
+  </insert>
+  <select id="countAllowedFunctionPermission" resultType="int">
+    SELECT count(*) FROM function_permissions WHERE use_yn='Y' AND screen_id=#{screenId} AND ${actionColumn}='Y' AND role_code IN <foreach collection="roleCodes" item="role" open="(" close=")" separator=",">#{role}</foreach>
+  </select>
 </mapper>
