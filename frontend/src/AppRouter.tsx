@@ -11,6 +11,9 @@ import { MenuStructurePage } from "./pages/menu-structure/MenuStructurePage";
 import { MenuInfoPage } from "./pages/menu-info/MenuInfoPage";
 import { CodeGroupManagementPage } from "./pages/code-groups/CodeGroupManagementPage";
 import { DetailCodeManagementPage } from "./pages/detail-codes/DetailCodeManagementPage";
+import { PositionAssignmentManagementPage } from "./pages/position-assignments/PositionAssignmentManagementPage";
+import { FunctionPermissionManagementPage } from "./pages/function-permissions/FunctionPermissionManagementPage";
+import { DataScopePermissionManagementPage } from "./pages/data-scope-permissions/DataScopePermissionManagementPage";
 
 type ProtectedProps = {
   children: React.ReactNode;
@@ -88,6 +91,14 @@ export function AppRouter() {
         }
       />
       <Route
+        path="/admin/position-assignments/manage"
+        element={
+          <ProtectedShell>
+            <PositionAssignmentManagementPage />
+          </ProtectedShell>
+        }
+      />
+      <Route
         path="/admin/roles/catalog"
         element={
           <ProtectedShell>
@@ -108,6 +119,22 @@ export function AppRouter() {
         element={
           <ProtectedShell>
             <MenuPermissionPage />
+          </ProtectedShell>
+        }
+      />
+      <Route
+        path="/admin/function-permissions/matrix"
+        element={
+          <ProtectedShell>
+            <FunctionPermissionManagementPage />
+          </ProtectedShell>
+        }
+      />
+      <Route
+        path="/admin/data-scope-permissions/manage"
+        element={
+          <ProtectedShell>
+            <DataScopePermissionManagementPage />
           </ProtectedShell>
         }
       />

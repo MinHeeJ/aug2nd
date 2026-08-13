@@ -219,3 +219,84 @@ CREATE INDEX IF NOT EXISTS idx_user_role_user ON user_role_assignments(user_id, 
 CREATE INDEX IF NOT EXISTS idx_menu_permissions_target ON menu_permissions(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_menus_parent ON menus(parent_menu_id, display_order);
 CREATE INDEX IF NOT EXISTS idx_detail_codes_group ON detail_codes(group_id, sort_order);
+
+-- CMS-1427 aug2nd position/function/data scope schema
+CREATE TABLE IF NOT EXISTS position_assignments (
+  position_assignment_id bigserial PRIMARY KEY,
+  position_code varchar(50) NOT NULL,
+  user_id varchar(50) NOT NULL REFERENCES user_accounts(user_id),
+  organization_code varchar(30) NOT NULL REFERENCES organizations(organization_code),
+  valid_from date NOT NULL,
+  valid_to date,
+  use_yn char(1) NOT NULL DEFAULT 'Y' CHECK (use_yn IN ('Y','N')),
+  changed_by varchar(50) REFERENCES user_accounts(user_id),
+  reason text,
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now(),
+  CHECK (valid_to IS NULL OR valid_to >= valid_from)
+);
+COMMENT ON TABLE position_assignments IS '보직 관리 데이터. 보직코드, 대상 사용자, 소속조직, 유효기간을 로컬 DB에서 관리하며 KORUS 인사·조직 원천정보는 변경하지 않는다.';
+COMMENT ON COLUMN position_assignments.position_code IS 'DEPT_HEAD:학과장|COLLEGE_ADMIN:단과대학행정|SYSTEM_ADMIN:시스템관리';
+COMMENT ON COLUMN position_assignments.user_id IS 'user_accounts.user_id 참조 의도 (보직 대상 사용자)';
+COMMENT ON COLUMN position_assignments.organization_code IS 'organizations.organization_code 참조 의도 (보직 소속조직)';
+COMMENT ON COLUMN position_assignments.use_yn IS 'Y:사용|N:미사용';
+COMMENT ON COLUMN position_assignments.changed_by IS 'user_accounts.user_id 참조 의도 (등록·수정 처리자)';
+
+CREATE TABLE IF NOT EXISTS function_permissions (
+  function_permission_id bigserial PRIMARY KEY,
+  role_code varchar(3) NOT NULL REFERENCES roles(role_code),
+  screen_id varchar(100) NOT NULL,
+  can_read char(1) NOT NULL DEFAULT 'N' CHECK (can_read IN ('Y','N')),
+  can_create char(1) NOT NULL DEFAULT 'N' CHECK (can_create IN ('Y','N')),
+  can_update char(1) NOT NULL DEFAULT 'N' CHECK (can_update IN ('Y','N')),
+  can_delete char(1) NOT NULL DEFAULT 'N' CHECK (can_delete IN ('Y','N')),
+  can_confirm char(1) NOT NULL DEFAULT 'N' CHECK (can_confirm IN ('Y','N')),
+  can_certify char(1) NOT NULL DEFAULT 'N' CHECK (can_certify IN ('Y','N')),
+  can_approve char(1) NOT NULL DEFAULT 'N' CHECK (can_approve IN ('Y','N')),
+  can_cancel_approve char(1) NOT NULL DEFAULT 'N' CHECK (can_cancel_approve IN ('Y','N')),
+  can_print char(1) NOT NULL DEFAULT 'N' CHECK (can_print IN ('Y','N')),
+  can_excel char(1) NOT NULL DEFAULT 'N' CHECK (can_excel IN ('Y','N')),
+  can_batch char(1) NOT NULL DEFAULT 'N' CHECK (can_batch IN ('Y','N')),
+  use_yn char(1) NOT NULL DEFAULT 'Y' CHECK (use_yn IN ('Y','N')),
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (role_code, screen_id)
+);
+COMMENT ON TABLE function_permissions IS '역할별 화면 기능 권한. 조회·등록·수정·삭제·확인·인증·승인·승인취소·출력·엑셀·일괄처리 허용 여부를 독립적으로 저장한다.';
+COMMENT ON COLUMN function_permissions.role_code IS 'roles.role_code 참조 의도 (권한 대상 역할)';
+COMMENT ON COLUMN function_permissions.screen_id IS 'menus.screen_id 참조 의도 (권한 대상 화면)';
+COMMENT ON COLUMN function_permissions.can_read IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_create IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_update IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_delete IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_confirm IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_certify IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_approve IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_cancel_approve IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_print IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_excel IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.can_batch IS 'Y:허용|N:차단';
+COMMENT ON COLUMN function_permissions.use_yn IS 'Y:사용|N:미사용';
+
+CREATE TABLE IF NOT EXISTS data_scope_permissions (
+  data_scope_permission_id bigserial PRIMARY KEY,
+  role_code varchar(3) NOT NULL REFERENCES roles(role_code),
+  scope_type varchar(30) NOT NULL CHECK (scope_type IN ('SELF','DEPARTMENT','COLLEGE','BUSINESS','ALL')),
+  organization_code varchar(30) REFERENCES organizations(organization_code),
+  business_area varchar(50),
+  use_yn char(1) NOT NULL DEFAULT 'Y' CHECK (use_yn IN ('Y','N')),
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (role_code)
+);
+COMMENT ON TABLE data_scope_permissions IS '역할별 데이터 범위 권한. 본인, 소속학과, 단과대학, 담당업무, 전체 중 단일 범위와 조직·업무영역 조건을 서버 조회조건에 적용한다.';
+COMMENT ON COLUMN data_scope_permissions.role_code IS 'roles.role_code 참조 의도 (범위 대상 역할)';
+COMMENT ON COLUMN data_scope_permissions.scope_type IS 'SELF:본인|DEPARTMENT:소속학과|COLLEGE:단과대학|BUSINESS:담당업무|ALL:전체';
+COMMENT ON COLUMN data_scope_permissions.organization_code IS 'organizations.organization_code 참조 의도 (범위 제한 조직)';
+COMMENT ON COLUMN data_scope_permissions.business_area IS '담당업무 범위 조건 코드. BUSINESS 범위에서 서버 조회조건에 적용한다';
+COMMENT ON COLUMN data_scope_permissions.use_yn IS 'Y:사용|N:미사용';
+
+CREATE INDEX IF NOT EXISTS idx_position_assignments_code_date ON position_assignments(position_code, valid_from, valid_to);
+CREATE INDEX IF NOT EXISTS idx_position_assignments_user_org ON position_assignments(user_id, organization_code);
+CREATE INDEX IF NOT EXISTS idx_function_permissions_role_screen ON function_permissions(role_code, screen_id);
+CREATE INDEX IF NOT EXISTS idx_data_scope_permissions_role ON data_scope_permissions(role_code);

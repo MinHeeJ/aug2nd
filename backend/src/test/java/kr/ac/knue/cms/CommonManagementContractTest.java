@@ -40,4 +40,29 @@ class CommonManagementContractTest extends IntegrationTestBase {
     mockMvc.perform(get("/api/code-groups").header("Cookie", cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].groupId").exists());
     mockMvc.perform(get("/api/code-groups/EMPLOYMENT_STATUS/codes").header("Cookie", cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].codeValue").exists());
   }
+
+  @Test void second_wave_position_function_permission_and_data_scope_contracts_are_exercised() throws Exception {
+    mockMvc.perform(get("/api/position-assignments?positionCode=DEPT_HEAD&baseDate=2026-08-13").header("Cookie", cookie))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].positionCode").value("DEPT_HEAD"));
+    mockMvc.perform(post("/api/position-assignments").header("Cookie", cookie).contentType(MediaType.APPLICATION_JSON).content("{\"positionCode\":\"DEPT_HEAD\",\"userId\":\"user-p2001\",\"organizationCode\":\"CSE\",\"validFrom\":\"2026-09-10\",\"validTo\":\"2026-09-01\",\"reason\":\"contract\"}"))
+      .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.validTo").exists());
+    mockMvc.perform(post("/api/position-assignments").header("Cookie", cookie).contentType(MediaType.APPLICATION_JSON).content("{\"positionCode\":\"DEPT_HEAD\",\"userId\":\"user-p2001\",\"organizationCode\":\"CSE\",\"validFrom\":\"2026-09-01\",\"validTo\":\"2026-12-31\",\"reason\":\"contract\"}"))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data.positionCode").value("DEPT_HEAD"));
+    mockMvc.perform(get("/api/position-assignments?baseDate=2026-10-01&userId=user-p2001").header("Cookie", cookie))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].userId").value("user-p2001"));
+
+    mockMvc.perform(get("/api/function-permissions?roleCode=R09").header("Cookie", cookie))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].canRead").value("Y"));
+    mockMvc.perform(put("/api/function-permissions").header("Cookie", cookie).contentType(MediaType.APPLICATION_JSON).content("{\"roleCode\":\"R09\",\"screenId\":\"SCR-CMN-POSITION-MGMT\",\"canRead\":\"Y\",\"canCreate\":\"N\",\"canUpdate\":\"Y\",\"canDelete\":\"N\",\"canConfirm\":\"Y\",\"canCertify\":\"N\",\"canApprove\":\"Y\",\"canCancelApprove\":\"N\",\"canPrint\":\"Y\",\"canExcel\":\"Y\",\"canBatch\":\"N\"}"))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data.canCreate").value("N"));
+    mockMvc.perform(get("/api/function-permissions?roleCode=R09&screenId=SCR-CMN-POSITION-MGMT").header("Cookie", cookie))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].canCreate").value("N")).andExpect(jsonPath("$.data[0].canUpdate").value("Y"));
+
+    mockMvc.perform(get("/api/data-scope-permissions?roleCode=R09").header("Cookie", cookie))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].scopeType").value("ALL"));
+    mockMvc.perform(put("/api/data-scope-permissions").header("Cookie", cookie).contentType(MediaType.APPLICATION_JSON).content("{\"roleCode\":\"R09\",\"scopeType\":\"DEPARTMENT\",\"organizationCode\":\"CSE\",\"businessArea\":\"COMMON\"}"))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data.scopeType").value("DEPARTMENT"));
+    mockMvc.perform(get("/api/data-scope-permissions?roleCode=R09").header("Cookie", cookie))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].organizationCode").value("CSE"));
+  }
 }

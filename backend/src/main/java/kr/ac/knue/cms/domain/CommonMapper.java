@@ -46,4 +46,13 @@ public interface CommonMapper {
   List<Map<String,Object>> listDetailCodes(Map<String,Object> filters);
   void createDetailCode(Map<String,Object> request);
   int updateDetailCode(Map<String,Object> request);
+
+  List<Map<String,Object>> listPositionAssignments(Map<String,Object> filters);
+  void createPositionAssignment(Map<String,Object> request);
+  int updatePositionAssignment(Map<String,Object> request);
+  List<Map<String,Object>> listFunctionPermissions(Map<String,Object> filters);
+  void upsertFunctionPermission(Map<String,Object> request);
+  List<Map<String,Object>> listDataScopePermissions(Map<String,Object> filters);
+  void upsertDataScopePermission(Map<String,Object> request);
+  int countAllowedFunctionPermission(@Param("roleCodes") List<String> roleCodes, @Param("screenId") String screenId, @Param("actionColumn") String actionColumn);
 }
