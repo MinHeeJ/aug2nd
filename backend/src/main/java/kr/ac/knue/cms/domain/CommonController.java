@@ -53,6 +53,9 @@ public class CommonController {
   @PostMapping("/code-groups/{groupId}/codes") ApiResponse createDetailCode(@PathVariable String groupId, @RequestBody Map<String,Object> body) { return ApiResponse.ok(service.createDetailCode(groupId, body)); }
   @PutMapping("/code-groups/{groupId}/codes/{codeValue}") ApiResponse updateDetailCode(@PathVariable String groupId, @PathVariable String codeValue, @RequestBody Map<String,Object> body) { return ApiResponse.ok(service.updateDetailCode(groupId, codeValue, body)); }
 
+  @GetMapping("/common-settings") ApiResponse commonSettings() { return ApiResponse.ok(service.listCommonSettings()); }
+  @PutMapping("/common-settings/{settingKey}") ApiResponse updateCommonSetting(@PathVariable String settingKey, @RequestBody Map<String,Object> body) { return ApiResponse.ok(service.updateCommonSetting(settingKey, body)); }
+
   private CurrentUser current(HttpServletRequest request) { return (CurrentUser) request.getAttribute("currentUser"); }
   private String cookie(HttpServletRequest request) {
     if (request.getCookies() != null) {

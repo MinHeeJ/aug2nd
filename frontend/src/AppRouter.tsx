@@ -11,6 +11,7 @@ import { MenuStructurePage } from "./pages/menu-structure/MenuStructurePage";
 import { MenuInfoPage } from "./pages/menu-info/MenuInfoPage";
 import { CodeGroupManagementPage } from "./pages/code-groups/CodeGroupManagementPage";
 import { DetailCodeManagementPage } from "./pages/detail-codes/DetailCodeManagementPage";
+import { CommonSettingsPage } from "./pages/common-settings/CommonSettingsPage";
 
 type ProtectedProps = {
   children: React.ReactNode;
@@ -140,6 +141,14 @@ export function AppRouter() {
         element={
           <ProtectedShell>
             <DetailCodeManagementPage />
+          </ProtectedShell>
+        }
+      />
+      <Route
+        path="/admin/common-settings"
+        element={
+          <ProtectedShell>
+            <CommonSettingsPage />
           </ProtectedShell>
         }
       />

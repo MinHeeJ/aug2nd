@@ -40,4 +40,28 @@ class CommonManagementContractTest extends IntegrationTestBase {
     mockMvc.perform(get("/api/code-groups").header("Cookie", cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].groupId").exists());
     mockMvc.perform(get("/api/code-groups/EMPLOYMENT_STATUS/codes").header("Cookie", cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].codeValue").exists());
   }
+
+  @Test void common_environment_settings_are_listed_updated_and_validated() throws Exception {
+    mockMvc.perform(get("/api/common-settings").header("Cookie", cookie))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data[?(@.settingKey=='SESSION_IDLE_MINUTES')].settingName").exists())
+      .andExpect(jsonPath("$.data[?(@.settingKey=='PAGE_SIZE')].unit").exists());
+
+    mockMvc.perform(put("/api/common-settings/PAGE_SIZE").header("Cookie", cookie).contentType(MediaType.APPLICATION_JSON).content("{\"settingValue\":\"25\",\"userId\":\"user-p2001\"}"))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.fields.userId").exists());
+
+    mockMvc.perform(put("/api/common-settings/PAGE_SIZE").header("Cookie", cookie).contentType(MediaType.APPLICATION_JSON).content("{\"settingValue\":\"999\"}"))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.fields.settingValue").exists());
+
+    mockMvc.perform(put("/api/common-settings/PAGE_SIZE").header("Cookie", cookie).contentType(MediaType.APPLICATION_JSON).content("{\"settingValue\":\"50\"}"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.settingKey").value("PAGE_SIZE"))
+      .andExpect(jsonPath("$.data.settingValue").value("50"));
+
+    mockMvc.perform(get("/api/common-settings").header("Cookie", cookie))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data[?(@.settingKey=='PAGE_SIZE' && @.settingValue=='50')]").exists());
+  }
 }

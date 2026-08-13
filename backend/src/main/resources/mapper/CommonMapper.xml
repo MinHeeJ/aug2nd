@@ -145,4 +145,22 @@
   <insert id="createDetailCode" databaseId="h2">INSERT INTO detail_codes (group_id, code_value, code_name, parent_code_value, sort_order, additional_attributes, use_yn, valid_from, valid_to) VALUES (#{groupId}, #{codeValue}, #{codeName}, #{parentCodeValue}, #{sortOrder}, CAST(#{additionalAttributes} AS JSON), #{useYn}, CAST(#{validFrom} AS date), CAST(#{validTo} AS date))</insert>
   <update id="updateDetailCode">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=CAST(#{additionalAttributes} AS jsonb), use_yn=#{useYn}, valid_from=#{validFrom}::date, valid_to=#{validTo}::date, updated_at=now() WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
   <update id="updateDetailCode" databaseId="h2">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=CAST(#{additionalAttributes} AS JSON), use_yn=#{useYn}, valid_from=CAST(#{validFrom} AS date), valid_to=CAST(#{validTo} AS date), updated_at=CURRENT_TIMESTAMP WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
+
+  <select id="listCommonSettings" resultType="map">
+    SELECT setting_key as "settingKey", setting_name as "settingName", setting_value as "settingValue", unit, description, value_type as "valueType", min_value as "minValue", max_value as "maxValue", display_order as "displayOrder", use_yn as "useYn", updated_at as "updatedAt"
+    FROM common_settings
+    WHERE use_yn='Y'
+    ORDER BY display_order, setting_key
+  </select>
+  <select id="findCommonSetting" resultType="map">
+    SELECT setting_key as "settingKey", setting_name as "settingName", setting_value as "settingValue", unit, description, value_type as "valueType", min_value as "minValue", max_value as "maxValue", display_order as "displayOrder", use_yn as "useYn", updated_at as "updatedAt"
+    FROM common_settings
+    WHERE setting_key=#{settingKey} AND use_yn='Y'
+  </select>
+  <update id="updateCommonSetting">
+    UPDATE common_settings SET setting_value=#{settingValue}, updated_at=now() WHERE setting_key=#{settingKey} AND use_yn='Y'
+  </update>
+  <update id="updateCommonSetting" databaseId="h2">
+    UPDATE common_settings SET setting_value=#{settingValue}, updated_at=CURRENT_TIMESTAMP WHERE setting_key=#{settingKey} AND use_yn='Y'
+  </update>
 </mapper>

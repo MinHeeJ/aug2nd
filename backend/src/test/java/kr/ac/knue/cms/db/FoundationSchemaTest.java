@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class FoundationSchemaTest extends IntegrationTestBase {
   @Autowired JdbcTemplate jdbc;
   @Test void required_tables_and_common_columns_exist() {
-    List<String> tables = List.of("user_accounts","user_account_change_history","korus_personnel_snapshots","organizations","organization_relationship_history","organization_user_mappings","roles","user_role_assignments","user_role_assignment_history","menus","menu_permissions","code_groups","detail_codes","sessions");
+    List<String> tables = List.of("user_accounts","user_account_change_history","korus_personnel_snapshots","organizations","organization_relationship_history","organization_user_mappings","roles","user_role_assignments","user_role_assignment_history","menus","menu_permissions","code_groups","detail_codes","common_settings","sessions");
     for (String table : tables) {
       Integer exists = jdbc.queryForObject("select count(*) from information_schema.tables where lower(table_schema)='public' and lower(table_name)=?", Integer.class, table);
       assertThat(exists).isEqualTo(1);

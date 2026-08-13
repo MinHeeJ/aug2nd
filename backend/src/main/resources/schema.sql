@@ -202,6 +202,26 @@ CREATE TABLE IF NOT EXISTS detail_codes (
 COMMENT ON TABLE detail_codes IS '공통 상세코드 기준정보. 코드값, 코드명, 상위코드, 정렬순서, 추가속성, 유효기간을 관리한다.';
 COMMENT ON COLUMN detail_codes.use_yn IS 'Y:사용|N:미사용';
 
+CREATE TABLE IF NOT EXISTS common_settings (
+  setting_key varchar(50) PRIMARY KEY,
+  setting_name varchar(200) NOT NULL,
+  setting_value varchar(100) NOT NULL,
+  unit varchar(50) NOT NULL,
+  description text,
+  value_type varchar(20) NOT NULL CHECK (value_type IN ('INTEGER')),
+  min_value integer NOT NULL,
+  max_value integer NOT NULL,
+  display_order integer NOT NULL DEFAULT 0,
+  use_yn char(1) NOT NULL DEFAULT 'Y' CHECK (use_yn IN ('Y','N')),
+  created_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now(),
+  CHECK (min_value <= max_value)
+);
+COMMENT ON TABLE common_settings IS '공통 환경설정 현재값. 세션 유휴시간, 페이지당 조회건수, 기본 검색기간, 대량조회 기준건수, 장시간작업 안내 기준을 사용자/업무별 예외 없이 시스템 공통값으로 관리한다.';
+COMMENT ON COLUMN common_settings.setting_key IS 'SESSION_IDLE_MINUTES:세션유휴시간|PAGE_SIZE:페이지당조회건수|DEFAULT_SEARCH_PERIOD_DAYS:기본검색기간|BULK_QUERY_THRESHOLD:대량조회기준건수|LONG_TASK_NOTICE_SECONDS:장시간작업안내기준';
+COMMENT ON COLUMN common_settings.value_type IS 'INTEGER:정수';
+COMMENT ON COLUMN common_settings.use_yn IS 'Y:사용|N:미사용';
+
 CREATE TABLE IF NOT EXISTS sessions (
   session_id varchar(128) PRIMARY KEY,
   user_id varchar(50) NOT NULL REFERENCES user_accounts(user_id),
@@ -218,4 +238,5 @@ CREATE INDEX IF NOT EXISTS idx_korus_personnel_org ON korus_personnel_snapshots(
 CREATE INDEX IF NOT EXISTS idx_user_role_user ON user_role_assignments(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_menu_permissions_target ON menu_permissions(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_menus_parent ON menus(parent_menu_id, display_order);
+CREATE INDEX IF NOT EXISTS idx_common_settings_display_order ON common_settings(display_order);
 CREATE INDEX IF NOT EXISTS idx_detail_codes_group ON detail_codes(group_id, sort_order);

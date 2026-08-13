@@ -46,4 +46,8 @@ public interface CommonMapper {
   List<Map<String,Object>> listDetailCodes(Map<String,Object> filters);
   void createDetailCode(Map<String,Object> request);
   int updateDetailCode(Map<String,Object> request);
+
+  List<Map<String,Object>> listCommonSettings();
+  Map<String,Object> findCommonSetting(@Param("settingKey") String settingKey);
+  int updateCommonSetting(Map<String,Object> request);
 }
