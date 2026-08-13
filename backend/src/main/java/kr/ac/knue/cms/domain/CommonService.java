@@ -82,6 +82,39 @@ public class CommonService {
   @Transactional public Map<String,Object> createDetailCode(String groupId, Map<String,Object> body) { body.put("groupId",groupId); body.putIfAbsent("sortOrder",0); body.putIfAbsent("useYn","Y"); body.putIfAbsent("additionalAttributes","{}"); mapper.createDetailCode(body); return body; }
   @Transactional public Map<String,Object> updateDetailCode(String groupId, String code, Map<String,Object> body) { body.put("groupId",groupId); body.put("codeValue",code); body.putIfAbsent("sortOrder",0); body.putIfAbsent("useYn","Y"); body.putIfAbsent("additionalAttributes","{}"); if(mapper.updateDetailCode(body)==0) throw new NotFoundException("상세코드를 찾을 수 없습니다."); return body; }
 
+  public List<Map<String,Object>> listCommonSettings() { return mapper.listCommonSettings(); }
+  @Transactional public Map<String,Object> updateCommonSetting(String settingKey, Map<String,Object> body) {
+    rejectIndividualScope(body);
+    Map<String,Object> setting = mapper.findCommonSetting(settingKey);
+    if (setting == null) throw new NotFoundException("환경설정 항목을 찾을 수 없습니다.");
+    String value = required(body, "settingValue").trim();
+    validateIntegerSetting(setting, value);
+    Map<String,Object> req = new HashMap<>();
+    req.put("settingKey", settingKey);
+    req.put("settingValue", value);
+    if (mapper.updateCommonSetting(req) == 0) throw new NotFoundException("환경설정 항목을 찾을 수 없습니다.");
+    return mapper.findCommonSetting(settingKey);
+  }
+
+  private void rejectIndividualScope(Map<String,Object> body) {
+    Map<String,String> fields = new LinkedHashMap<>();
+    for (String key : List.of("userId", "username", "employeeNo", "businessId", "businessCode", "taskId", "scopeType")) {
+      if (body.containsKey(key)) fields.put(key, "특정 사용자 또는 특정 업무별 개별 환경값은 저장하지 않습니다.");
+    }
+    if (!fields.isEmpty()) throw new ValidationException("공통 환경설정은 개별 적용 범위를 저장할 수 없습니다.", fields);
+  }
+
+  private void validateIntegerSetting(Map<String,Object> setting, String value) {
+    int parsed;
+    try { parsed = Integer.parseInt(value); }
+    catch (NumberFormatException ex) { throw new ValidationException("환경설정 값을 확인하세요.", Map.of("settingValue", "정수만 입력할 수 있습니다.")); }
+    int min = Integer.parseInt(String.valueOf(setting.get("minValue")));
+    int max = Integer.parseInt(String.valueOf(setting.get("maxValue")));
+    if (parsed < min || parsed > max) {
+      throw new ValidationException("환경설정 값을 확인하세요.", Map.of("settingValue", min + " 이상 " + max + " 이하 숫자여야 합니다."));
+    }
+  }
+
   private String str(Map<String,Object> m, String k) { Object v=m.get(k); return v==null?null:String.valueOf(v); }
   private String defaultStr(Map<String,Object> m, String k, String d) { String v=str(m,k); return v==null?d:v; }
   private String required(Map<String,Object> m, String k) { String v=str(m,k); if(v==null || v.isBlank()) throw new ValidationException("필수값을 확인하세요.", Map.of(k,"필수입니다.")); return v; }
