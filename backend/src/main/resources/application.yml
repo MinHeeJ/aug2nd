@@ -4,11 +4,15 @@ spring:
   application:
     name: cms-common-foundation
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://database:5432/cms}
+    url: ${SPRING_DATASOURCE_URL:jdbc:oracle:thin:@//database:1521/FREEPDB1}
     username: ${SPRING_DATASOURCE_USERNAME:cms}
     password: ${SPRING_DATASOURCE_PASSWORD:cms_password}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:oracle.jdbc.OracleDriver}
   flyway:
     enabled: true
+  sql:
+    init:
+      mode: never
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
