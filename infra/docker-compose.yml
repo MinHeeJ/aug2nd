@@ -1,17 +1,17 @@
 services:
   database:
-    image: postgres:16.4-alpine
+    image: gvenzl/oracle-free:23.8-slim
     environment:
-      POSTGRES_DB: cms
-      POSTGRES_USER: cms
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cms_password}
+      ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD:-cms_sys_password}
+      APP_USER: cms
+      APP_USER_PASSWORD: ${ORACLE_PASSWORD:-cms_password}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - oracle-data:/opt/oracle/oradata
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cms -d cms"]
+      test: ["CMD-SHELL", "healthcheck.sh"]
       interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 30
   backend:
     image: cms-common-foundation-backend:latest
     build:
@@ -19,9 +19,12 @@ services:
       dockerfile: Dockerfile
     pull_policy: build
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/cms
+      SPRING_DATASOURCE_URL: jdbc:oracle:thin:@//database:1521/FREEPDB1
       SPRING_DATASOURCE_USERNAME: cms
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-cms_password}
+      SPRING_DATASOURCE_PASSWORD: ${ORACLE_PASSWORD:-cms_password}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: oracle.jdbc.OracleDriver
+    ports:
+      - "8080:8080"
     depends_on:
       database:
         condition: service_healthy
@@ -47,4 +50,4 @@ services:
       timeout: 5s
       retries: 12
 volumes:
-  postgres-data:
+  oracle-data:

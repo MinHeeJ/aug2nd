@@ -2,56 +2,56 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="kr.ac.knue.cms.domain.CommonMapper">
   <select id="findUserByUsername" resultType="map">
-    SELECT user_id as "userId", username, password_hash as "passwordHash", system_use_yn as "systemUseYn", status FROM user_accounts WHERE username = #{username}
+    SELECT user_id as "userId", username as "username", password_hash as "passwordHash", CAST(system_use_yn AS VARCHAR2(1)) as "systemUseYn", status as "status" FROM user_accounts WHERE username = #{username}
   </select>
   <select id="findUserById" resultType="map">
-    SELECT user_id as "userId", username, system_use_yn as "systemUseYn", status FROM user_accounts WHERE user_id = #{userId}
+    SELECT user_id as "userId", username as "username", CAST(system_use_yn AS VARCHAR2(1)) as "systemUseYn", status as "status" FROM user_accounts WHERE user_id = #{userId}
   </select>
   <select id="findActiveRoleCodes" resultType="string">
     SELECT role_code FROM user_role_assignments WHERE user_id = #{userId} AND status = 'ACTIVE' AND valid_from &lt;= CURRENT_DATE AND (valid_to IS NULL OR valid_to &gt;= CURRENT_DATE)
   </select>
-  <insert id="createSession">
-    INSERT INTO sessions (session_id, user_id, expires_at, status) VALUES (#{sessionId}, #{userId}, now() + interval '8 hours', 'ACTIVE')
+  <insert id="createSession" databaseId="oracle">
+    INSERT INTO sessions (session_id, user_id, expires_at, status) VALUES (#{sessionId}, #{userId}, CURRENT_TIMESTAMP + INTERVAL '8' HOUR, 'ACTIVE')
   </insert>
   <insert id="createSession" databaseId="h2">
     INSERT INTO sessions (session_id, user_id, expires_at, status) VALUES (#{sessionId}, #{userId}, DATEADD('HOUR', 8, CURRENT_TIMESTAMP), 'ACTIVE')
   </insert>
-  <update id="revokeSession">UPDATE sessions SET status='REVOKED', updated_at=now() WHERE session_id=#{sessionId}</update>
-  <select id="findActiveSession" resultType="map">
-    SELECT s.session_id as "sessionId", s.user_id as "userId", u.username FROM sessions s JOIN user_accounts u ON u.user_id=s.user_id WHERE s.session_id=#{sessionId} AND s.status='ACTIVE' AND s.expires_at &gt; now() AND u.status='ACTIVE' AND u.system_use_yn='Y'
+  <update id="revokeSession">UPDATE sessions SET status='REVOKED', updated_at=CURRENT_TIMESTAMP WHERE session_id=#{sessionId}</update>
+  <select id="findActiveSession" databaseId="oracle" resultType="map">
+    SELECT s.session_id as "sessionId", s.user_id as "userId", u.username as "username" FROM sessions s JOIN user_accounts u ON u.user_id=s.user_id WHERE s.session_id=#{sessionId} AND s.status='ACTIVE' AND s.expires_at &gt; CURRENT_TIMESTAMP AND u.status='ACTIVE' AND u.system_use_yn='Y'
   </select>
   <select id="findActiveSession" databaseId="h2" resultType="map">
-    SELECT s.session_id as "sessionId", s.user_id as "userId", u.username FROM sessions s JOIN user_accounts u ON u.user_id=s.user_id WHERE s.session_id=#{sessionId} AND s.status='ACTIVE' AND s.expires_at &gt; CURRENT_TIMESTAMP AND u.status='ACTIVE' AND u.system_use_yn='Y'
+    SELECT s.session_id as "sessionId", s.user_id as "userId", u.username as "username" FROM sessions s JOIN user_accounts u ON u.user_id=s.user_id WHERE s.session_id=#{sessionId} AND s.status='ACTIVE' AND s.expires_at &gt; CURRENT_TIMESTAMP AND u.status='ACTIVE' AND u.system_use_yn='Y'
   </select>
   <select id="navigationMenus" resultType="map">
-    SELECT DISTINCT m.menu_id as "menuId", m.parent_menu_id as "parentMenuId", m.menu_name as "menuName", m.menu_type as "menuType", m.screen_id as "screenId", m.url, m.icon, m.display_order as "displayOrder"
+    SELECT DISTINCT m.menu_id as "menuId", m.parent_menu_id as "parentMenuId", m.menu_name as "menuName", m.menu_type as "menuType", m.screen_id as "screenId", m.url as "url", m.icon as "icon", m.display_order as "displayOrder"
     FROM menus m JOIN menu_permissions p ON p.menu_id=m.menu_id AND p.target_type='ROLE' AND p.access_allowed='Y' AND p.use_yn='Y'
     WHERE m.use_yn='Y' AND p.target_id IN <foreach collection="roleCodes" item="role" open="(" close=")" separator=",">#{role}</foreach>
     ORDER BY m.display_order, m.menu_id
   </select>
 
   <select id="listUsers" resultType="map">
-    SELECT u.user_id as "userId", u.employee_no as "employeeNo", u.username, u.system_use_yn as "systemUseYn", u.status,
-           k.name, k.organization_code as "organizationCode", o.organization_name as "organizationName", k.position_name as "positionName", k.job_grade as "jobGrade",
+    SELECT u.user_id as "userId", u.employee_no as "employeeNo", u.username as "username", u.system_use_yn as "systemUseYn", u.status,
+           k.name as "name", k.organization_code as "organizationCode", o.organization_name as "organizationName", k.position_name as "positionName", k.job_grade as "jobGrade",
            k.employment_status as "employmentStatus", k.retirement_date as "retirementDate", k.last_synced_at as "lastSyncedAt",
-           string_agg(DISTINCT r.role_code, ',' ORDER BY r.role_code) as "roleCodes"
+           LISTAGG(r.role_code, ',') WITHIN GROUP (ORDER BY r.role_code) as "roleCodes"
     FROM user_accounts u LEFT JOIN korus_personnel_snapshots k ON k.employee_no=u.employee_no
     LEFT JOIN organizations o ON o.organization_code=k.organization_code
     LEFT JOIN user_role_assignments r ON r.user_id=u.user_id AND r.status='ACTIVE'
     <where>
       <if test="employeeNo != null and employeeNo != ''">AND u.employee_no = #{employeeNo}</if>
-      <if test="name != null and name != ''">AND k.name ILIKE concat('%', #{name}, '%')</if>
+      <if test="name != null and name != ''">AND LOWER(k.name) LIKE '%' || LOWER(#{name}) || '%'</if>
       <if test="organizationCode != null and organizationCode != ''">AND k.organization_code = #{organizationCode}</if>
       <if test="jobGrade != null and jobGrade != ''">AND k.job_grade = #{jobGrade}</if>
       <if test="employmentStatus != null and employmentStatus != ''">AND k.employment_status = #{employmentStatus}</if>
       <if test="roleCode != null and roleCode != ''">AND r.role_code = #{roleCode}</if>
       <if test="useYn != null and useYn != ''">AND u.system_use_yn = #{useYn}</if>
     </where>
-    GROUP BY u.user_id, k.employee_no, k.name, k.organization_code, o.organization_name, k.position_name, k.job_grade, k.employment_status, k.retirement_date, k.last_synced_at
-    ORDER BY k.name NULLS LAST, u.user_id LIMIT 200
+    GROUP BY u.user_id, u.employee_no, u.username, u.system_use_yn, u.status, k.employee_no, k.name, k.organization_code, o.organization_name, k.position_name, k.job_grade, k.employment_status, k.retirement_date, k.last_synced_at
+    ORDER BY k.name NULLS LAST, u.user_id FETCH FIRST 200 ROWS ONLY
   </select>
   <update id="updateUserSystemAccess">
-    UPDATE user_accounts SET system_use_yn=#{systemUseYn}, status=#{status}, updated_at=now() WHERE user_id=#{userId}
+    UPDATE user_accounts SET system_use_yn=#{systemUseYn}, status=#{status}, updated_at=CURRENT_TIMESTAMP WHERE user_id=#{userId}
   </update>
   <insert id="insertUserChange">
     INSERT INTO user_account_change_history (user_id, changed_field, before_value, after_value, changed_by, reason) VALUES (#{userId}, #{changedField}, #{beforeValue}, #{afterValue}, #{changedBy}, #{reason})
@@ -63,51 +63,51 @@
     FROM organizations o LEFT JOIN organization_relationship_history rel ON rel.organization_code=o.organization_code AND rel.status='ACTIVE'
     <where>
       <if test="organizationCode != null and organizationCode != ''">AND o.organization_code = #{organizationCode}</if>
-      <if test="organizationName != null and organizationName != ''">AND o.organization_name ILIKE concat('%', #{organizationName}, '%')</if>
+      <if test="organizationName != null and organizationName != ''">AND LOWER(o.organization_name) LIKE '%' || LOWER(#{organizationName}) || '%'</if>
       <if test="organizationType != null and organizationType != ''">AND o.organization_type = #{organizationType}</if>
       <if test="parentOrganizationCode != null and parentOrganizationCode != ''">AND rel.parent_organization_code = #{parentOrganizationCode}</if>
       <if test="useYn != null and useYn != ''">AND o.use_yn = #{useYn}</if>
     </where>
-    ORDER BY o.display_order, o.organization_code LIMIT 200
+    ORDER BY o.display_order, o.organization_code FETCH FIRST 200 ROWS ONLY
   </select>
   <select id="getOrganizationHierarchy" resultType="map">
     SELECT o.organization_code as "organizationCode", o.organization_name as "organizationName", o.organization_type as "organizationType", o.display_order as "displayOrder", rel.parent_organization_code as "parentOrganizationCode"
     FROM organizations o LEFT JOIN organization_relationship_history rel ON rel.organization_code=o.organization_code AND rel.status='ACTIVE' WHERE o.use_yn='Y' ORDER BY o.display_order
   </select>
-  <update id="deactivateOrganizationRelationships">UPDATE organization_relationship_history SET status='INACTIVE', updated_at=now() WHERE organization_code=#{organizationCode} AND status='ACTIVE'</update>
-  <insert id="insertOrganizationRelationship">
-    INSERT INTO organization_relationship_history (organization_code, parent_organization_code, effective_start_date, effective_end_date, changed_by, reason, status) VALUES (#{organizationCode}, #{parentOrganizationCode}, #{effectiveStartDate}::date, #{effectiveEndDate}::date, #{changedBy}, #{reason}, 'ACTIVE')
+  <update id="deactivateOrganizationRelationships">UPDATE organization_relationship_history SET status='INACTIVE', updated_at=CURRENT_TIMESTAMP WHERE organization_code=#{organizationCode} AND status='ACTIVE'</update>
+  <insert id="insertOrganizationRelationship" databaseId="oracle">
+    INSERT INTO organization_relationship_history (organization_code, parent_organization_code, effective_start_date, effective_end_date, changed_by, reason, status) VALUES (#{organizationCode}, #{parentOrganizationCode}, TO_DATE(#{effectiveStartDate}, 'YYYY-MM-DD'), TO_DATE(#{effectiveEndDate}, 'YYYY-MM-DD'), #{changedBy}, #{reason}, 'ACTIVE')
   </insert>
   <insert id="insertOrganizationRelationship" databaseId="h2">
     INSERT INTO organization_relationship_history (organization_code, parent_organization_code, effective_start_date, effective_end_date, changed_by, reason, status) VALUES (#{organizationCode}, #{parentOrganizationCode}, CAST(#{effectiveStartDate} AS date), CAST(#{effectiveEndDate} AS date), #{changedBy}, #{reason}, 'ACTIVE')
   </insert>
 
   <select id="listRoles" resultType="map">
-    SELECT role_code as "roleCode", role_name as "roleName", purpose, assignment_criteria as "assignmentCriteria", default_data_scope as "defaultDataScope", use_yn as "useYn" FROM roles
-    <where><if test="roleCode != null and roleCode != ''">AND role_code=#{roleCode}</if><if test="roleName != null and roleName != ''">AND role_name ILIKE concat('%', #{roleName}, '%')</if><if test="useYn != null and useYn != ''">AND use_yn=#{useYn}</if></where>
+    SELECT role_code as "roleCode", role_name as "roleName", purpose as "purpose", assignment_criteria as "assignmentCriteria", default_data_scope as "defaultDataScope", use_yn as "useYn" FROM roles
+    <where><if test="roleCode != null and roleCode != ''">AND role_code=#{roleCode}</if><if test="roleName != null and roleName != ''">AND LOWER(role_name) LIKE '%' || LOWER(#{roleName}) || '%'</if><if test="useYn != null and useYn != ''">AND use_yn=#{useYn}</if></where>
     ORDER BY role_code
   </select>
-  <update id="updateRole">UPDATE roles SET role_name=#{roleName}, purpose=#{purpose}, assignment_criteria=#{assignmentCriteria}, default_data_scope=#{defaultDataScope}, use_yn=#{useYn}, updated_at=now() WHERE role_code=#{roleCode}</update>
+  <update id="updateRole">UPDATE roles SET role_name=#{roleName}, purpose=#{purpose}, assignment_criteria=#{assignmentCriteria}, default_data_scope=#{defaultDataScope}, use_yn=#{useYn}, updated_at=CURRENT_TIMESTAMP WHERE role_code=#{roleCode}</update>
   <select id="listUserRoles" resultType="map">
-    SELECT a.assignment_id as "assignmentId", a.user_id as "userId", u.username, a.role_code as "roleCode", r.role_name as "roleName", a.assignment_source as "assignmentSource", a.valid_from as "validFrom", a.valid_to as "validTo", a.approver_user_id as "approverUserId", a.status
+    SELECT a.assignment_id as "assignmentId", a.user_id as "userId", u.username as "username", a.role_code as "roleCode", r.role_name as "roleName", a.assignment_source as "assignmentSource", a.valid_from as "validFrom", a.valid_to as "validTo", a.approver_user_id as "approverUserId", a.status as "status"
     FROM user_role_assignments a JOIN user_accounts u ON u.user_id=a.user_id JOIN roles r ON r.role_code=a.role_code
     <where><if test="userId != null and userId != ''">AND a.user_id=#{userId}</if><if test="roleCode != null and roleCode != ''">AND a.role_code=#{roleCode}</if><if test="assignmentSource != null and assignmentSource != ''">AND a.assignment_source=#{assignmentSource}</if><if test="status != null and status != ''">AND a.status=#{status}</if></where>
-    ORDER BY a.updated_at DESC LIMIT 200
+    ORDER BY a.updated_at DESC FETCH FIRST 200 ROWS ONLY
   </select>
-  <insert id="assignUserRole" useGeneratedKeys="true" keyProperty="assignmentId">
-    INSERT INTO user_role_assignments (user_id, role_code, assignment_source, valid_from, valid_to, approver_user_id, status) VALUES (#{userId}, #{roleCode}, #{assignmentSource}, #{validFrom}::date, #{validTo}::date, #{approverUserId}, 'ACTIVE')
+  <insert id="assignUserRole" databaseId="oracle" useGeneratedKeys="true" keyProperty="assignmentId">
+    INSERT INTO user_role_assignments (user_id, role_code, assignment_source, valid_from, valid_to, approver_user_id, status) VALUES (#{userId}, #{roleCode}, #{assignmentSource}, TO_DATE(#{validFrom}, 'YYYY-MM-DD'), TO_DATE(#{validTo}, 'YYYY-MM-DD'), #{approverUserId}, 'ACTIVE')
   </insert>
   <insert id="assignUserRole" databaseId="h2" useGeneratedKeys="true" keyProperty="assignmentId">
     INSERT INTO user_role_assignments (user_id, role_code, assignment_source, valid_from, valid_to, approver_user_id, status) VALUES (#{userId}, #{roleCode}, #{assignmentSource}, CAST(#{validFrom} AS date), CAST(#{validTo} AS date), #{approverUserId}, 'ACTIVE')
   </insert>
-  <insert id="insertUserRoleHistory">
-    INSERT INTO user_role_assignment_history (assignment_id, user_id, role_code, action_type, approver_user_id, valid_from, valid_to, processed_by, reason) VALUES (#{assignmentId}, #{userId}, #{roleCode}, #{actionType}, #{approverUserId}, #{validFrom}::date, #{validTo}::date, #{processedBy}, #{reason})
+  <insert id="insertUserRoleHistory" databaseId="oracle">
+    INSERT INTO user_role_assignment_history (assignment_id, user_id, role_code, action_type, approver_user_id, valid_from, valid_to, processed_by, reason) VALUES (#{assignmentId}, #{userId}, #{roleCode}, #{actionType}, #{approverUserId}, TO_DATE(#{validFrom}, 'YYYY-MM-DD'), TO_DATE(#{validTo}, 'YYYY-MM-DD'), #{processedBy}, #{reason})
   </insert>
   <insert id="insertUserRoleHistory" databaseId="h2">
     INSERT INTO user_role_assignment_history (assignment_id, user_id, role_code, action_type, approver_user_id, valid_from, valid_to, processed_by, reason) VALUES (#{assignmentId}, #{userId}, #{roleCode}, #{actionType}, #{approverUserId}, CAST(#{validFrom} AS date), CAST(#{validTo} AS date), #{processedBy}, #{reason})
   </insert>
   <select id="findUserRoleAssignment" resultType="map">SELECT assignment_id as "assignmentId", user_id as "userId", role_code as "roleCode", valid_from as "validFrom", valid_to as "validTo", approver_user_id as "approverUserId" FROM user_role_assignments WHERE assignment_id=#{assignmentId}</select>
-  <update id="revokeUserRole">UPDATE user_role_assignments SET status='REVOKED', updated_at=now() WHERE assignment_id=#{assignmentId} AND status='ACTIVE'</update>
+  <update id="revokeUserRole">UPDATE user_role_assignments SET status='REVOKED', updated_at=CURRENT_TIMESTAMP WHERE assignment_id=#{assignmentId} AND status='ACTIVE'</update>
 
   <select id="getMenuPermissions" resultType="map">
     SELECT p.permission_id as "permissionId", p.target_type as "targetType", p.target_id as "targetId", p.menu_id as "menuId", m.menu_name as "menuName", m.menu_type as "menuType", p.access_allowed as "accessAllowed", p.use_yn as "useYn"
@@ -115,34 +115,34 @@
     <where><if test="targetType != null and targetType != ''">AND p.target_type=#{targetType}</if><if test="targetId != null and targetId != ''">AND p.target_id=#{targetId}</if></where>
     ORDER BY m.display_order, m.menu_id
   </select>
-  <insert id="upsertMenuPermission">
-    INSERT INTO menu_permissions (target_type, target_id, menu_id, access_allowed, use_yn) VALUES (#{targetType}, #{targetId}, #{menuId}, #{accessAllowed}, 'Y') ON CONFLICT (target_type, target_id, menu_id) DO UPDATE SET access_allowed=EXCLUDED.access_allowed, use_yn='Y', updated_at=now()
+  <insert id="upsertMenuPermission" databaseId="oracle">
+    MERGE INTO menu_permissions d USING (SELECT #{targetType} target_type, #{targetId} target_id, #{menuId} menu_id, #{accessAllowed} access_allowed FROM dual) s ON (d.target_type=s.target_type AND d.target_id=s.target_id AND d.menu_id=s.menu_id) WHEN MATCHED THEN UPDATE SET d.access_allowed=s.access_allowed, d.use_yn='Y', d.updated_at=CURRENT_TIMESTAMP WHEN NOT MATCHED THEN INSERT (target_type, target_id, menu_id, access_allowed, use_yn) VALUES (s.target_type, s.target_id, s.menu_id, s.access_allowed, 'Y')
   </insert>
   <insert id="upsertMenuPermission" databaseId="h2">
     MERGE INTO menu_permissions (target_type, target_id, menu_id, access_allowed, use_yn, updated_at) KEY(target_type, target_id, menu_id) VALUES (#{targetType}, #{targetId}, #{menuId}, #{accessAllowed}, 'Y', CURRENT_TIMESTAMP)
   </insert>
-  <select id="getMenuTree" resultType="map">SELECT menu_id as "menuId", parent_menu_id as "parentMenuId", menu_name as "menuName", menu_type as "menuType", screen_id as "screenId", url, icon, business_category as "businessCategory", description, display_order as "displayOrder", use_yn as "useYn" FROM menus ORDER BY parent_menu_id NULLS FIRST, display_order, menu_id</select>
-  <update id="updateMenuStructure">UPDATE menus SET parent_menu_id=#{parentMenuId}, display_order=#{displayOrder}, updated_at=now() WHERE menu_id=#{menuId}</update>
-  <update id="reorderMenu">UPDATE menus SET display_order=#{displayOrder}, updated_at=now() WHERE menu_id=#{menuId}</update>
+  <select id="getMenuTree" resultType="map">SELECT menu_id as "menuId", parent_menu_id as "parentMenuId", menu_name as "menuName", menu_type as "menuType", screen_id as "screenId", url as "url", icon as "icon", business_category as "businessCategory", description as "description", display_order as "displayOrder", use_yn as "useYn" FROM menus ORDER BY parent_menu_id NULLS FIRST, display_order, menu_id</select>
+  <update id="updateMenuStructure">UPDATE menus SET parent_menu_id=#{parentMenuId}, display_order=#{displayOrder}, updated_at=CURRENT_TIMESTAMP WHERE menu_id=#{menuId}</update>
+  <update id="reorderMenu">UPDATE menus SET display_order=#{displayOrder}, updated_at=CURRENT_TIMESTAMP WHERE menu_id=#{menuId}</update>
   <select id="listMenus" resultType="map">
-    SELECT menu_id as "menuId", parent_menu_id as "parentMenuId", menu_name as "menuName", menu_type as "menuType", screen_id as "screenId", url, icon, business_category as "businessCategory", description, display_order as "displayOrder", use_yn as "useYn" FROM menus
-    <where><if test="menuName != null and menuName != ''">AND menu_name ILIKE concat('%', #{menuName}, '%')</if><if test="screenId != null and screenId != ''">AND screen_id=#{screenId}</if><if test="businessCategory != null and businessCategory != ''">AND business_category=#{businessCategory}</if><if test="useYn != null and useYn != ''">AND use_yn=#{useYn}</if></where>
-    ORDER BY display_order, menu_id LIMIT 200
+    SELECT menu_id as "menuId", parent_menu_id as "parentMenuId", menu_name as "menuName", menu_type as "menuType", screen_id as "screenId", url as "url", icon as "icon", business_category as "businessCategory", description as "description", display_order as "displayOrder", use_yn as "useYn" FROM menus
+    <where><if test="menuName != null and menuName != ''">AND LOWER(menu_name) LIKE '%' || LOWER(#{menuName}) || '%'</if><if test="screenId != null and screenId != ''">AND screen_id=#{screenId}</if><if test="businessCategory != null and businessCategory != ''">AND business_category=#{businessCategory}</if><if test="useYn != null and useYn != ''">AND use_yn=#{useYn}</if></where>
+    ORDER BY display_order, menu_id FETCH FIRST 200 ROWS ONLY
   </select>
   <insert id="createMenu">INSERT INTO menus (menu_id, parent_menu_id, menu_name, menu_type, screen_id, url, icon, business_category, description, display_order, use_yn) VALUES (#{menuId}, #{parentMenuId}, #{menuName}, #{menuType}, #{screenId}, #{url}, #{icon}, #{businessCategory}, #{description}, #{displayOrder}, #{useYn})</insert>
-  <update id="updateMenu">UPDATE menus SET parent_menu_id=#{parentMenuId}, menu_name=#{menuName}, menu_type=#{menuType}, screen_id=#{screenId}, url=#{url}, icon=#{icon}, business_category=#{businessCategory}, description=#{description}, display_order=#{displayOrder}, use_yn=#{useYn}, updated_at=now() WHERE menu_id=#{menuId}</update>
+  <update id="updateMenu">UPDATE menus SET parent_menu_id=#{parentMenuId}, menu_name=#{menuName}, menu_type=#{menuType}, screen_id=#{screenId}, url=#{url}, icon=#{icon}, business_category=#{businessCategory}, description=#{description}, display_order=#{displayOrder}, use_yn=#{useYn}, updated_at=CURRENT_TIMESTAMP WHERE menu_id=#{menuId}</update>
 
   <select id="listCodeGroups" resultType="map">
-    SELECT group_id as "groupId", group_name as "groupName", description, managing_department as "managingDepartment", use_yn as "useYn" FROM code_groups
-    <where><if test="groupId != null and groupId != ''">AND group_id=#{groupId}</if><if test="groupName != null and groupName != ''">AND group_name ILIKE concat('%', #{groupName}, '%')</if><if test="managingDepartment != null and managingDepartment != ''">AND managing_department ILIKE concat('%', #{managingDepartment}, '%')</if><if test="useYn != null and useYn != ''">AND use_yn=#{useYn}</if></where>
-    ORDER BY group_id LIMIT 200
+    SELECT group_id as "groupId", group_name as "groupName", description as "description", managing_department as "managingDepartment", use_yn as "useYn" FROM code_groups
+    <where><if test="groupId != null and groupId != ''">AND group_id=#{groupId}</if><if test="groupName != null and groupName != ''">AND LOWER(group_name) LIKE '%' || LOWER(#{groupName}) || '%'</if><if test="managingDepartment != null and managingDepartment != ''">AND LOWER(managing_department) LIKE '%' || LOWER(#{managingDepartment}) || '%'</if><if test="useYn != null and useYn != ''">AND use_yn=#{useYn}</if></where>
+    ORDER BY group_id FETCH FIRST 200 ROWS ONLY
   </select>
   <insert id="createCodeGroup">INSERT INTO code_groups (group_id, group_name, description, managing_department, use_yn) VALUES (#{groupId}, #{groupName}, #{description}, #{managingDepartment}, #{useYn})</insert>
-  <update id="updateCodeGroup">UPDATE code_groups SET group_name=#{groupName}, description=#{description}, managing_department=#{managingDepartment}, use_yn=#{useYn}, updated_at=now() WHERE group_id=#{groupId}</update>
-  <select id="listDetailCodes" resultType="map">SELECT group_id as "groupId", code_value as "codeValue", code_name as "codeName", parent_code_value as "parentCodeValue", sort_order as "sortOrder", additional_attributes::text as "additionalAttributes", use_yn as "useYn", valid_from as "validFrom", valid_to as "validTo" FROM detail_codes WHERE group_id=#{groupId} ORDER BY sort_order, code_value</select>
+  <update id="updateCodeGroup">UPDATE code_groups SET group_name=#{groupName}, description=#{description}, managing_department=#{managingDepartment}, use_yn=#{useYn}, updated_at=CURRENT_TIMESTAMP WHERE group_id=#{groupId}</update>
+  <select id="listDetailCodes" databaseId="oracle" resultType="map">SELECT group_id as "groupId", code_value as "codeValue", code_name as "codeName", parent_code_value as "parentCodeValue", sort_order as "sortOrder", DBMS_LOB.SUBSTR(additional_attributes, 4000, 1) as "additionalAttributes", use_yn as "useYn", valid_from as "validFrom", valid_to as "validTo" FROM detail_codes WHERE group_id=#{groupId} ORDER BY sort_order, code_value</select>
   <select id="listDetailCodes" databaseId="h2" resultType="map">SELECT group_id as "groupId", code_value as "codeValue", code_name as "codeName", parent_code_value as "parentCodeValue", sort_order as "sortOrder", CAST(additional_attributes AS varchar) as "additionalAttributes", use_yn as "useYn", valid_from as "validFrom", valid_to as "validTo" FROM detail_codes WHERE group_id=#{groupId} ORDER BY sort_order, code_value</select>
-  <insert id="createDetailCode">INSERT INTO detail_codes (group_id, code_value, code_name, parent_code_value, sort_order, additional_attributes, use_yn, valid_from, valid_to) VALUES (#{groupId}, #{codeValue}, #{codeName}, #{parentCodeValue}, #{sortOrder}, CAST(#{additionalAttributes} AS jsonb), #{useYn}, #{validFrom}::date, #{validTo}::date)</insert>
+  <insert id="createDetailCode" databaseId="oracle">INSERT INTO detail_codes (group_id, code_value, code_name, parent_code_value, sort_order, additional_attributes, use_yn, valid_from, valid_to) VALUES (#{groupId}, #{codeValue}, #{codeName}, #{parentCodeValue}, #{sortOrder}, #{additionalAttributes}, #{useYn}, TO_DATE(#{validFrom}, 'YYYY-MM-DD'), TO_DATE(#{validTo}, 'YYYY-MM-DD'))</insert>
   <insert id="createDetailCode" databaseId="h2">INSERT INTO detail_codes (group_id, code_value, code_name, parent_code_value, sort_order, additional_attributes, use_yn, valid_from, valid_to) VALUES (#{groupId}, #{codeValue}, #{codeName}, #{parentCodeValue}, #{sortOrder}, CAST(#{additionalAttributes} AS JSON), #{useYn}, CAST(#{validFrom} AS date), CAST(#{validTo} AS date))</insert>
-  <update id="updateDetailCode">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=CAST(#{additionalAttributes} AS jsonb), use_yn=#{useYn}, valid_from=#{validFrom}::date, valid_to=#{validTo}::date, updated_at=now() WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
+  <update id="updateDetailCode" databaseId="oracle">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=#{additionalAttributes}, use_yn=#{useYn}, valid_from=TO_DATE(#{validFrom}, 'YYYY-MM-DD'), valid_to=TO_DATE(#{validTo}, 'YYYY-MM-DD'), updated_at=CURRENT_TIMESTAMP WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
   <update id="updateDetailCode" databaseId="h2">UPDATE detail_codes SET code_name=#{codeName}, parent_code_value=#{parentCodeValue}, sort_order=#{sortOrder}, additional_attributes=CAST(#{additionalAttributes} AS JSON), use_yn=#{useYn}, valid_from=CAST(#{validFrom} AS date), valid_to=CAST(#{validTo} AS date), updated_at=CURRENT_TIMESTAMP WHERE group_id=#{groupId} AND code_value=#{codeValue}</update>
 </mapper>

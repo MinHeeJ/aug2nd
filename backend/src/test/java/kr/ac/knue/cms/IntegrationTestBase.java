@@ -2,9 +2,6 @@ package kr.ac.knue.cms;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.context.annotation.Import;
-
-@Import(MyBatisH2TestConfig.class)
 public abstract class IntegrationTestBase {
   @DynamicPropertySource
   static void testDatabaseProperties(DynamicPropertyRegistry registry) {

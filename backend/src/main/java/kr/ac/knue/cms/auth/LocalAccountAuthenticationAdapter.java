@@ -16,7 +16,7 @@ public class LocalAccountAuthenticationAdapter implements AuthenticationPort {
     if (username == null || username.isBlank() || password == null || password.isBlank()) throw new ValidationException("아이디와 비밀번호를 입력하세요.", Map.of("username","필수입니다.","password","필수입니다."));
     Map<String,Object> user = mapper.findUserByUsername(username);
     if (user == null || !matches(password, String.valueOf(user.get("passwordHash")))) throw new ValidationException("아이디 또는 비밀번호 확인 필요", Map.of("password","아이디 또는 비밀번호가 올바르지 않습니다."));
-    if (!"Y".equals(user.get("systemUseYn")) || !"ACTIVE".equals(user.get("status"))) throw new ValidationException("사용할 수 없는 계정입니다.", Map.of("username","시스템 사용여부 또는 계정 상태를 확인하세요."));
+    if (!"Y".equals(String.valueOf(user.get("systemUseYn")).trim()) || !"ACTIVE".equals(String.valueOf(user.get("status")).trim())) throw new ValidationException("사용할 수 없는 계정입니다.", Map.of("username","시스템 사용여부 또는 계정 상태를 확인하세요."));
     return user;
   }
   private boolean matches(String raw, String stored) {
